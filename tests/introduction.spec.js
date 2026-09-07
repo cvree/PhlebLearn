@@ -457,8 +457,8 @@ test("the room runs out of things to say once everything is covered", () => {
   const s = room();
   [ACT.GREET, ACT.ASK_NAME_OPEN, ACT.ASK_DOB_OPEN, ACT.CHECK_WRISTBAND,
    ACT.CONFIRM_ORDER, ACT.EXPLAIN, ACT.ASK_ALLERGIES, ACT.ASK_FAINTING,
-   ACT.POSITION].forEach(a => say(s, a));
-  assert.deepEqual(liveActs(s, 9), []);
+   ACT.ASK_ARM, ACT.POSITION].forEach(a => say(s, a));
+  assert.deepEqual(liveActs(s, 12), []);
 });
 
 test("the sink and the gloves are objects in the room, never things to say", () => {
@@ -506,4 +506,268 @@ test("a leading question still gets you through the gate, which is the hazard", 
   assert.equal(m.leadingQuestions, 2);
   assert.ok(m.mistakes.some(x => x.code === "leadingQuestion"));
   assert.ok(m.score < 80, `a fully-led identification should score badly, got ${m.score}`);
+});
+
+/* =========================================================================
+   THE CONVERSATION FLOWS
+
+   What the room offers used to be the same ten things in the same order for
+   every patient, and the score could only ever go down. Two changes:
+
+   1. WHAT THEY JUST TOLD YOU OPENS THE NEXT THING WORTH SAYING. A fainting
+      history makes "lie them back" sayable; a latex rash makes "change the
+      gloves on the tray" sayable; neither exists before the disclosure and
+      neither survives being said. That is `openDisclosures()`, and it is
+      trigger data throughout — no sentence is read anywhere.
+
+   2. ACTING ON IT EARNS SOMETHING. Everything the step measured was a
+      subtraction, which is a step that teaches you to get through it. The
+      credit is bonus-only: nothing below has a matching penalty for being
+      left undone.
+   ------------------------------------------------------------------------- */
+import {
+  openDisclosures, isUneasy,
+} from "../src/venipuncture/introduction/introductionRules.js";
+import { openingLine, voiceOf, sayLine } from "../src/venipuncture/introduction/introductionState.js";
+import { actedOnDisclosures } from "../src/venipuncture/introduction/introductionScoring.js";
+
+const NERVOUS = Object.assign({}, PATIENT, { mood: "Nervous" });
+const ADHESIVE = Object.assign({}, PATIENT, { history: { adhesiveAllergy: true } });
+const ONE_ARMED = Object.assign({}, PATIENT, { contraindicatedSide: "left" });
+
+test("a fainting history opens the beat that answers it, and closes it once said", () => {
+  const s = fresh(FAINTER);
+  assert.ok(!liveActs(s, 12).includes(ACT.RECLINE), "nothing to answer yet");
+
+  say(s, ACT.ASK_FAINTING);
+  assert.deepEqual(openDisclosures(s), ["fainting"]);
+  // and it does not wait its turn behind the rest of the interview
+  assert.equal(liveActs(s)[0], ACT.RECLINE);
+
+  say(s, ACT.RECLINE);
+  assert.equal(s.reclined, true);
+  assert.ok(!liveActs(s, 12).includes(ACT.RECLINE));
+});
+
+test("a patient who never disclosed anything is never offered a beat", () => {
+  // The beats are answers. With nothing said to answer, the room is the
+  // interview and nothing else.
+  const s = fresh(PATIENT);
+  for(let i = 0; i < 14; i++){
+    const acts = liveActs(s, 12);
+    for(const a of acts) assert.ok(!actDef(a).after, `${a} should not be live`);
+    if(!acts.length) break;
+    say(s, acts[0]);
+  }
+});
+
+test("changing the gloves on the tray is a thing they said, not a setting", () => {
+  const s = fresh(LATEX);
+  chooseGloves(s, "latex");
+  assert.ok(!liveActs(s, 12).includes(ACT.SWITCH_NITRILE));
+
+  say(s, ACT.ASK_ALLERGIES);
+  assert.match(s.transcript[0].reply, /Latex/);
+  assert.equal(liveActs(s)[0], ACT.SWITCH_NITRILE);
+
+  say(s, ACT.SWITCH_NITRILE);
+  assert.equal(s.gloveMaterial, "nitrile", "the one write path changed the tray");
+  assert.ok(!liveActs(s, 12).includes(ACT.SWITCH_NITRILE));
+});
+
+test("gloves already on cannot be swapped by talking about them", () => {
+  const s = fresh(LATEX);
+  chooseGloves(s, "latex");
+  say(s, ACT.GLOVE);
+  say(s, ACT.SWITCH_NITRILE);
+  assert.equal(s.gloveMaterial, "latex", "you take them off, you do not re-describe them");
+});
+
+test("the five seconds your hands dry is a beat rather than a wait", () => {
+  const s = fresh();
+  assert.ok(!openDisclosures(s).includes("drying"));
+  scrubBout(s, 20, { now: 1000 });
+  assert.ok(openDisclosures(s).includes("drying"));
+  assert.equal(liveActs(s)[0], ACT.SMALL_TALK);
+
+  // small talk is the one repeatable move — a conversation is not a checklist
+  say(s, ACT.SMALL_TALK);
+  assert.ok(liveActs(s, 12).includes(ACT.SMALL_TALK));
+
+  dryFor(s, DRY_MIN_S);
+  assert.ok(!openDisclosures(s).includes("drying"));
+  assert.ok(!liveActs(s, 12).includes(ACT.SMALL_TALK));
+});
+
+test("small talk is where the patient tells you how to draw them", () => {
+  // Every patient has had archetype lines generated for them since archetypes
+  // landed, and the introduction never once said them out loud. Half of them
+  // are clinically useful, which is what makes the drying seconds worth having.
+  const s = fresh(Object.assign({}, PATIENT, {
+    archetypeLines: ["There's one on the back of my left hand that always works."],
+  }));
+  scrubBout(s, 20, { now: 1000 });
+  say(s, ACT.SMALL_TALK);
+  assert.match(s.transcript[0].reply, /back of my left hand/);
+});
+
+test("asking which arm is the only way the off-limits side is ever disclosed", () => {
+  // It is rolled onto the patient and printed on no requisition anywhere.
+  const s = fresh(ONE_ARMED);
+  say(s, ACT.ASK_ARM);
+  assert.match(s.transcript[0].reply, /Not the left/);
+  assert.equal(s.asked.arm, true);
+
+  const ordinary = fresh(PATIENT);
+  say(ordinary, ACT.ASK_ARM);
+  assert.match(ordinary.transcript[0].reply, /Either/);
+});
+
+test("acting on what you heard is credit, and ignoring it is never a penalty", () => {
+  const ignored = textbook(FAINTER);
+  const acted = textbook(FAINTER);
+  say(acted, ACT.RECLINE, { now: 21000 });
+
+  const a = measureIntroduction(acted), i = measureIntroduction(ignored);
+  assert.ok(a.creditEarned > 0);
+  assert.equal(i.creditEarned, 0);
+  // …and the one that did nothing about it still has nothing held against it
+  assert.deepEqual(i.mistakes, []);
+  assert.ok(!i.missedQuestions.includes("recline"));
+  assert.ok(a.actedOn.some(x => x.code === "laidBack"));
+});
+
+test("credit is only earned for a disclosure that was actually made", () => {
+  // No fainting history, so laying them back answers nothing and earns nothing.
+  const s = textbook(PATIENT);
+  say(s, ACT.RECLINE, { now: 21000 });
+  assert.ok(!measureIntroduction(s).actedOn.some(x => x.code === "laidBack"));
+
+  // Nor does gloving in nitrile on a patient with no latex allergy.
+  assert.ok(!measureIntroduction(textbook(PATIENT)).actedOn.some(x => x.code === "avoidedLatex"));
+});
+
+test("a plaster allergy is answerable, and answering it is worth something", () => {
+  const s = fresh(ADHESIVE);
+  say(s, ACT.ASK_ALLERGIES);
+  assert.match(s.transcript[0].reply, /plaster/i);
+  assert.equal(liveActs(s)[0], ACT.NOTE_ADHESIVE);
+  say(s, ACT.NOTE_ADHESIVE);
+  assert.equal(s.adhesiveNoted, true);
+  assert.ok(measureIntroduction(s).actedOn.some(x => x.code === "plannedWrap"));
+});
+
+test("a frightened patient can be reassured, and only a frightened one", () => {
+  assert.equal(isUneasy(NERVOUS), true);
+  assert.equal(isUneasy(PATIENT), false);
+
+  const s = fresh(NERVOUS);
+  assert.ok(!liveActs(s, 12).includes(ACT.REASSURE), "you have not said hello yet");
+  say(s, ACT.GREET);
+  assert.equal(liveActs(s)[0], ACT.REASSURE);
+  say(s, ACT.REASSURE);
+  assert.ok(measureIntroduction(s).actedOn.some(x => x.code === "reassured"));
+
+  const calm = fresh(PATIENT);
+  say(calm, ACT.GREET);
+  assert.ok(!liveActs(calm, 12).includes(ACT.REASSURE));
+});
+
+/* -------------------------------------------------------------------------
+   THE PATIENT HAS A VOICE
+
+   Everybody used to answer identically, which teaches a learner faster than
+   anything else that the person in the chair is scenery. The wording varies
+   with the archetype and the mood; what the reply MEANS never does.
+   ------------------------------------------------------------------------- */
+
+test("the voice comes from the archetype, then the mood, and never from a sentence", () => {
+  assert.equal(voiceOf({ voice: "wry", mood: "Nervous" }), "wry");
+  assert.equal(voiceOf({ mood: "Nervous" }), "frightened");
+  assert.equal(voiceOf({}), "matter-of-fact");
+});
+
+test("a voice changes the wording and never what the reply establishes", () => {
+  const plain = fresh(PATIENT);
+  const scared = fresh(Object.assign({}, PATIENT, { mood: "Anxious" }));
+  say(plain, ACT.GREET);
+  say(scared, ACT.GREET);
+  assert.notEqual(plain.transcript[0].reply, scared.transcript[0].reply);
+
+  // …and the name still lands, in both, as the same identifier
+  say(plain, ACT.ASK_NAME_OPEN);
+  say(scared, ACT.ASK_NAME_OPEN);
+  for(const s of [plain, scared]){
+    assert.equal(s.identifiers.name, true);
+    assert.match(s.transcript[1].reply, /Jane Cooper/);
+  }
+});
+
+test("the agreeable yes is the same from everybody, which is why it is a trap", () => {
+  // If the reply changed with the person, a learner could read the trap off
+  // the tone of the answer instead of off what they asked.
+  for(const mood of ["Nervous", "Grumpy", "Cheerful", undefined]){
+    const s = fresh(Object.assign({}, PATIENT, { mood }));
+    say(s, ACT.ASK_NAME_LEADING);
+    assert.equal(s.transcript[0].reply, "…yes, that's right.");
+  }
+});
+
+test("the same conversation plays the same way twice", () => {
+  const a = textbook(NERVOUS), b = textbook(NERVOUS);
+  assert.deepEqual(a.transcript.map(t => t.reply), b.transcript.map(t => t.reply));
+});
+
+test("the room says what is going on in it before anybody has spoken", () => {
+  assert.match(openingLine(ONE_ARMED), /other arm/i);
+  assert.ok(openingLine(NERVOUS).length > 10);
+  assert.ok(openingLine({}).length > 10);
+});
+
+test("what you would say is offered as the sentence, not as a description of it", () => {
+  // The difference between the open ask and its leading twin is the whole
+  // lesson of the room, and it is invisible the moment either is paraphrased.
+  const s = fresh();
+  assert.match(sayLine(s, ACT.ASK_NAME_OPEN), /Could you tell me your full name/);
+  assert.match(sayLine(s, ACT.ASK_NAME_LEADING), /You're Jane Cooper, is that right\?/);
+  assert.equal(sayLine(s, "nonsense"), "");
+});
+
+test("an ask that landed nothing stays on offer, beside its leading twin", () => {
+  /* The nickname patient answers the first open ask with what they are CALLED.
+     The room used to take the question away afterwards, which left the LEADING
+     variant as the only way forward — the room herding a learner into the one
+     mistake it exists to warn them about. */
+  const s = createIntroductionState({
+    patient: { name: "Alice Nguyen", first: "Alice", dob: "01/02/1990", id: "AN1",
+      history: {}, event: { type: "verify", nickname: true } },
+    now: 1000,
+  });
+  say(s, ACT.ASK_NAME_OPEN);
+  assert.equal(s.identifiers.name, false);
+
+  const again = liveActs(s, 3);
+  assert.ok(again.includes(ACT.ASK_NAME_OPEN), "ask them again");
+  assert.ok(again.includes(ACT.ASK_NAME_LEADING), "and the pair still never splits");
+
+  // …and once it lands, it goes, however many times it was asked
+  say(s, ACT.ASK_NAME_OPEN);
+  assert.equal(s.identifiers.name, true);
+  assert.ok(!liveActs(s, 12).includes(ACT.ASK_NAME_OPEN));
+});
+
+test("credit for the latex is for changing the gloves, not for the tray's default", () => {
+  // The tray starts latex in play, so "not latex" is normally proof enough —
+  // and it is not proof at all in a fixture that starts nitrile. Credit for
+  // acting on a disclosure must never be payable for having done nothing.
+  const untouched = fresh(LATEX);          // nitrile by default here
+  say(untouched, ACT.ASK_ALLERGIES);
+  assert.ok(!measureIntroduction(untouched).actedOn.some(x => x.code === "avoidedLatex"));
+
+  const changed = fresh(LATEX);
+  chooseGloves(changed, "latex");
+  say(changed, ACT.ASK_ALLERGIES);
+  say(changed, ACT.SWITCH_NITRILE);
+  assert.equal(changed.gloveMaterial, "nitrile");
+  assert.ok(measureIntroduction(changed).actedOn.some(x => x.code === "avoidedLatex"));
 });

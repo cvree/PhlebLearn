@@ -1,30 +1,107 @@
 /* =========================================================================
-   INTRODUCTION AND IDENTIFICATION — the one step conducted in speech.
+   THE ARRIVAL ROOM — the one part of a draw that is conducted in speech.
 
-   The transcript is the interaction, so it gets the visual weight a scene
-   gets in every other step: what you said on the left, what they said back
-   underneath it, most recent last.
+   These used to be two stylesheets for two screens: a `.intro-coach` of
+   fieldsets and a numbered transcript, and an `.arrival` of flat paragraphs
+   and coloured pills that replaced it. The fieldset screen is gone (see the
+   deleted introductionCoach.js), so this file is the room's, and it has one
+   job: make the conversation look like a conversation.
+
+   The weight goes where the eye should go — the person, then what was just
+   said, then what you could say next. What you have and have not established
+   is a sentence at ordinary size, not a scoreboard: nothing in here is
+   coloured for being incomplete, only for having gone wrong.
    ========================================================================= */
 
-.intro-convo{border:2px solid var(--line);border-radius:14px;background:#fff;
-  padding:8px 10px;margin:6px 0;max-height:190px;overflow-y:auto}
-.intro-empty{margin:2px 0;font-size:12px;color:var(--ink-soft)}
-.intro-script{list-style:none;margin:0;padding:0}
-.intro-script li{padding:5px 0;border-bottom:1px dotted var(--line)}
-.intro-script li:last-child{border-bottom:none}
-.intro-you{display:block;font-size:12.5px;font-weight:800;color:var(--ink)}
-.intro-them{display:block;font-size:12.5px;color:var(--plum);margin-top:2px;padding-left:12px}
-.intro-them::before{content:"↳ ";opacity:.6}
+.arrival{display:flex;flex-direction:column;gap:10px}
 
-.intro-group{border:1px solid var(--line);border-radius:12px;margin:8px 0;padding:6px 8px 8px}
-.intro-group legend{font-size:11px;font-weight:900;color:var(--ink-soft);
-  text-transform:uppercase;letter-spacing:.03em;padding:0 4px}
-.intro-coach .asm-actions{display:flex;flex-wrap:wrap;gap:6px}
-.intro-coach .stg-mini.used{opacity:.55}
-.intro-coach .stg-mini.used::after{content:" ✓";font-weight:900}
-#introRub{touch-action:none;user-select:none}
+/* ---------- who is in the room ------------------------------------------- */
+.arr-who{display:flex;gap:10px;align-items:flex-start}
+.arr-face{width:40px;height:40px;flex:0 0 auto;border-radius:50%;background:#ffe0c4;
+  display:grid;place-items:center;font-size:22px;box-shadow:var(--shadow)}
+.arr-whotext{display:block;font-size:13.5px;line-height:1.35}
+.arr-whotext b{font-size:15px}
+.arr-sub{font-size:11.5px;font-weight:800;color:var(--ink-soft);text-transform:lowercase}
+.arr-doing{display:block;color:var(--ink-soft);font-weight:600;font-style:italic;font-size:12.5px}
 
+/* ---------- the conversation --------------------------------------------- */
+.arr-said{display:flex;flex-direction:column;gap:8px}
+.arr-turn{display:flex;flex-direction:column;gap:3px}
+.arr-said p{margin:0;font-size:13.5px;line-height:1.4}
+/* What you said sits on your side and reads as speech, not as a log entry. */
+.arr-you{align-self:flex-end;max-width:88%;background:var(--plum);color:#fff;
+  font-weight:700;padding:7px 11px;border-radius:14px;border-bottom-right-radius:4px}
+.arr-them{align-self:flex-start;max-width:88%;background:#fff;color:var(--ink);
+  font-weight:700;padding:7px 11px;border:2px solid var(--line);
+  border-radius:14px;border-bottom-left-radius:4px;
+  display:flex;gap:7px;align-items:flex-start}
+.arr-lip{flex:0 0 auto;font-size:15px;line-height:1.2}
+.arr-turn.fresh .arr-you,.arr-turn.fresh .arr-them{
+  animation:arrSay .26s cubic-bezier(.25,.9,.3,1.05) both}
+@keyframes arrSay{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
+
+/* ---------- what you know ------------------------------------------------- */
+.arr-state{display:flex;flex-direction:column;gap:6px}
+.arr-known{margin:0;font-size:12.5px;font-weight:700;color:var(--ink-soft)}
+.arr-known.good{color:#1c7a52}
+.arr-hands{display:flex;flex-wrap:wrap;gap:5px}
+.arr-chip{font-size:11px;font-weight:800;padding:3px 8px;border-radius:999px;
+  border:1px solid var(--line);background:var(--card);color:var(--ink-soft)}
+.arr-chip.good{background:#e7f8f0;border-color:var(--mint);color:#1c7a52}
+.arr-chip.wait{background:#fdf5e6;border-color:#eed9a8;color:#8a6a1e}
+/* The only red in the room, and it is for something that has gone wrong
+   rather than for something not done yet. */
+.arr-chip.bad{background:#fdecec;border-color:#f0b4b4;color:#a33}
+
+/* ---------- what you could say -------------------------------------------- */
+.arr-acts{display:flex;flex-direction:column;gap:5px}
+.arr-act{text-align:left;padding:8px 11px;font-size:12.5px;line-height:1.35;border-radius:12px}
+.arr-say::before{content:"“"}
+.arr-say::after{content:"”"}
+/* A leading question sits beside its open twin on purpose: choosing wrongly
+   has to be as easy as choosing rightly, or the trap teaches nothing. It is
+   NOT marked as wrong — that would be the answer. */
+.arr-act.leading{}
+/* A beat is the thing they have just made worth saying, so it looks like the
+   live end of the conversation rather than the next row of a list. */
+.arr-act.beat{border-color:var(--plum);background:#f2edff}
+.arr-act.beat::after{content:"↩";float:right;opacity:.5;font-weight:900}
+
+/* ---------- the things on the counter ------------------------------------- */
+.arr-things{display:flex;flex-wrap:wrap;gap:8px}
+.arr-card{flex:1 1 190px;border:1px solid var(--line);border-radius:12px;
+  padding:9px 11px;background:var(--card);font-size:12.5px}
+.arr-card.bad{border-color:#f0b4b4;background:#fdf4f4}
+.arr-card-h{font-size:10.5px;font-weight:900;letter-spacing:.08em;
+  text-transform:uppercase;color:var(--ink-soft);margin-bottom:5px}
+.arr-row{display:flex;justify-content:space-between;gap:10px;padding:2px 0}
+.arr-row span{color:var(--ink-soft);font-weight:700}
+.arr-row b{text-align:right}
+.arr-missing{color:var(--bad);font-weight:800}
+.arr-warn{margin:6px 0 0;font-weight:800;color:#a33;font-size:12px}
+.arr-hold{margin-top:8px;width:100%}
+.arr-hold.on{background:#fdf5e6;border-color:#eed9a8;color:#8a6a1e}
+.arr-band{width:100%;text-align:left}
+
+/* ---------- the sink ------------------------------------------------------ */
+.arr-kit{display:flex;flex-wrap:wrap;gap:5px}
+/* Holding a button for twenty seconds with nothing happening is twenty
+   seconds of wondering whether it is working. The bar is the same number the
+   chip carries, in the place the hand already is. */
+.arr-rub{position:relative;overflow:hidden;touch-action:none;user-select:none}
+.arr-fill{position:absolute;left:0;top:0;bottom:0;width:0;
+  background:#ddd0ff;transition:width .12s linear;pointer-events:none}
+.arr-rublabel{position:relative}
+/* Gloves over hands that are still wet tear and slip. Not disabled — you are
+   allowed to make the mistake — just visibly the wrong moment. */
+.stg-mini.damp{opacity:.6}
+
+@media (pointer:coarse){
+  .arr-act{min-height:40px}
+}
 @media (prefers-contrast:more){
-  .intro-convo,.intro-group{border-width:2px;border-color:#000}
-  .intro-them{color:#000;text-decoration:underline}
+  .arr-them,.arr-card{border-width:2px;border-color:#000}
+  .arr-you{background:#000}
+  .arr-known,.arr-doing{color:#000}
+  .arr-act.beat{border-color:#000}
 }

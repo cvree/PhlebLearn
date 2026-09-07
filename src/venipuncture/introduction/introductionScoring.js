@@ -11,7 +11,7 @@
    Pure maths.
    ========================================================================= */
 import {
-  evaluateIntroduction, identifiersObtained, identified, historyOf,
+  ACT, evaluateIntroduction, identifiersObtained, identified, historyOf,
   missedQuestions, HYGIENE_GOOD_S, DRY_MIN_S, REQUIRED_IDENTIFIERS,
 } from "./introductionRules.js";
 import { secondsSince } from "./introductionState.js";
@@ -125,6 +125,19 @@ export function measureIntroduction(state, result, o){
   if(state.gloveContaminated) score -= 22;
   if(h.latexAllergy && state.gloveMaterial === "latex" && state.gloved) score -= 25;
   if(state.regloves > 0 && !state.gloveContaminated) score += 4;   // caught and corrected
+
+  /* --- and what went RIGHT ------------------------------------------------------
+     Everything above this line is a subtraction. A step that can only take
+     points away teaches the learner to avoid it, and it had nothing at all to
+     say about the difference between hearing "I went out last time" and DOING
+     something about it — which is most of what separates a competent
+     phlebotomist from one who asked all the questions on the card.
+
+     So: credit, for acting on what you were told. Never a penalty. Nothing
+     below is in `mistakes`, nothing below is in `missedQuestions`, and a
+     learner who does none of it scores exactly what they scored before. */
+  const acted = actedOnDisclosures(state, h);
+  score += acted.credit;
   score = Math.max(0, Math.min(100, Math.round(score)));
 
   return {
@@ -149,6 +162,13 @@ export function measureIntroduction(state, result, o){
     askedAllergies: !!state.asked.allergies,
     askedFainting: !!state.asked.fainting,
     positioned: !!state.positioned,
+    reclined: !!state.reclined,
+    askedArm: !!state.asked.arm,
+    adhesiveNoted: !!state.adhesiveNoted,
+    /* Credit, listed. The report reads this the same way it reads `mistakes`,
+       and there is nothing in it that a learner is penalised for missing. */
+    actedOn: acted.acted,
+    creditEarned: acted.credit,
     gloved: !!state.gloved,
     gloveMaterial: state.gloveMaterial,
     gloveContaminated: !!state.gloveContaminated,
@@ -159,6 +179,50 @@ export function measureIntroduction(state, result, o){
     criticalEvents: mistakes.filter(m => m.critical).map(m => m.code),
     narrative: narrate(state, ids, identifiedBeforeTouching, missed),
   };
+}
+
+/**
+ * What the learner did about what they heard.
+ *
+ * Each entry is gated on the disclosure having actually been made, so nobody
+ * earns anything for laying back a patient who never said they faint or for
+ * swapping gloves nobody was allergic to. Bonus only: `credit` is added to the
+ * score and the list is reported, and there is no matching subtraction
+ * anywhere for leaving any of it undone.
+ */
+/**
+ * Whether the gloves on the tray were actually CHANGED.
+ *
+ * The tray starts latex in play, so "not latex" is normally proof enough. It
+ * is not proof in a fixture that starts nitrile, and credit for acting on a
+ * disclosure should never be payable for having done nothing — so this asks
+ * the event log, which records the beat and the material toggle alike.
+ */
+function changedGloves(state){
+  return (state.events || []).some(e => e === null ? false
+    : e.type === "chooseGloves" || e.type === ACT.SWITCH_NITRILE);
+}
+
+export function actedOnDisclosures(state, history){
+  const h = history || historyOf(state.patient);
+  const p = state.patient || {};
+  const out = [];
+  let credit = 0;
+  const add = (code, points, message) => { out.push({ code, message }); credit += points; };
+
+  if(state.asked.fainting && h.faintHistory && state.reclined) add("laidBack", 5,
+    "They told you they had fainted during a draw, and you laid the chair back before you started.");
+  if(state.asked.allergies && h.latexAllergy && state.gloveMaterial !== "latex" && changedGloves(state))
+    add("avoidedLatex", 4, "They told you about the latex, and you changed what was on the tray before you gloved.");
+  if(state.asked.allergies && h.adhesiveAllergy && state.adhesiveNoted) add("plannedWrap", 3,
+    "They told you plasters bring them out, and you planned a gauze wrap instead.");
+  if((state.answered || []).indexOf("nerves") >= 0) add("reassured", 3,
+    "You talked a frightened patient through what was about to happen.");
+  if(state.asked.arm) add("askedArm", 3, p.contraindicatedSide
+    ? `You asked which arm, and found out the ${p.contraindicatedSide} is off limits — it is on no requisition anywhere.`
+    : "You asked whether either arm was off limits.");
+
+  return { credit, acted: out };
 }
 
 function narrate(state, ids, beforeTouching, missed){
@@ -175,7 +239,11 @@ function narrate(state, ids, beforeTouching, missed){
     : "no hand hygiene");
   if(state.gloved) bits.push(state.gloveContaminated ? "gloves contaminated after donning" : `${state.gloveMaterial} gloves on`);
   else bits.push("ungloved");
-  return bits.join(", ") + ".";
+  const acted = actedOnDisclosures(state);
+  const tail = acted.acted.length
+    ? ` Acted on what they were told: ${acted.acted.map(a => a.code).join(", ")}.`
+    : "";
+  return bits.join(", ") + "." + tail;
 }
 
 /** Fold into the encounter's existing chips. */
@@ -188,5 +256,10 @@ export function applyIntroductionOutcome(procedureState, measurements){
   procedureState.introOk = m.identifiersUsed >= m.identifiersRequired
     && m.gloved && !m.gloveContaminated && m.gloveAfterHygiene;
   procedureState.introductionMeasurements = m;
+  /* Carried forward because it is the ONLY way this fact ever reaches the
+     learner: which arm is off limits is rolled onto the patient and printed on
+     no requisition anywhere (see game/archetypes.js). Asking is what tells
+     you, so asking has to be worth something after the conversation ends. */
+  procedureState.armAsked = !!m.askedArm;
   return procedureState;
 }

@@ -300,11 +300,20 @@ test("a complete introduction unlocks the step and feeds the rubric row", async 
   // The nickname trap: if the first open ask got what they are CALLED, ask
   // again — a nickname confirms nothing, which is the whole point of it.
   if(!(await snapshot(page)).identifiers.includes("name")) await reach(page, "askNameOpen");
-  // Having asked about allergies, ACT on the answer. The tray defaults to
-  // latex, so a learner who heard "latex, yes" and gloved up anyway would
-  // fail here — which is the mechanic, not a flaky test.
-  if((await snapshot(page)).history.latexAllergy){
+  /* Having asked about allergies, ACT on the answer. The tray defaults to
+     latex, so a learner who heard "latex, yes" and gloved up anyway would fail
+     here — which is the mechanic, not a flaky test.
+
+     There are two ways to have acted by now, and this asserts the OUTCOME
+     rather than either route: the loop above may already have taken the beat
+     the disclosure opened ("I'll use nitrile, no latex anywhere near you"),
+     which is the room doing its job, and the toggle on the glove box is still
+     there for a learner who never asked. */
+  if((await snapshot(page)).gloveMaterial === "latex"){
     await page.locator('[data-arr-glove="nitrile"]').click();
+  }
+  if((await snapshot(page)).history.latexAllergy){
+    expect((await snapshot(page)).gloveMaterial).toBe("nitrile");
   }
   await page.locator('[data-arr-scrub="20"]').click();
   await page.waitForTimeout(5500);            // let the hands dry, in real time
@@ -352,4 +361,102 @@ test("Play does not tell you what to say next, or anything else", async ({ page 
     await page.waitForTimeout(150);
   }
   await expect(page.locator("#arrStart")).toBeEnabled();
+});
+
+/* -------------------------------------------------------------------------
+   IT IS A CONVERSATION, AND IT FOLLOWS WHAT WAS SAID
+
+   The room used to offer the same ten things in the same order to every
+   patient. What is offered now is what THIS conversation is about: the beats
+   a disclosure opens come first, and stop being offered once they are said.
+   ------------------------------------------------------------------------- */
+
+test("what they tell you opens the next thing worth saying, and closes it again", async ({ page }) => {
+  const errors = attachDiagnostics(page);
+  await open(page);
+  // Pin the history rather than waiting for it to roll — which patient turned
+  // up is not this test's business, the rule is.
+  await page.evaluate(()=>window.__phlebTest.setPatientHistory({ faintHistory: true }));
+  await reach(page, "askNameOpen");
+  await reach(page, "askDobOpen");
+
+  let s = await snapshot(page);
+  expect(s.liveActs).not.toContain("recline");
+
+  await reach(page, "askFainting");
+  s = await snapshot(page);
+  expect(s.transcript[s.transcript.length - 1].reply).toMatch(/went right out/i);
+  expect(s.openDisclosures).toContain("fainting");
+  // and it does not wait its turn behind the rest of the interview
+  expect(s.liveActs[0]).toBe("recline");
+
+  await act(page, "recline");
+  s = await snapshot(page);
+  expect(s.reclined).toBe(true);
+  expect(s.liveActs).not.toContain("recline");
+  expect(s.openDisclosures).not.toContain("fainting");
+  expect(errors).toEqual([]);
+});
+
+test("the seconds your hands dry are a conversation rather than a wait", async ({ page }) => {
+  await open(page);
+  await page.locator('[data-arr-scrub="20"]').click();
+  let s = await snapshot(page);
+  expect(s.openDisclosures).toContain("drying");
+  expect(s.liveActs[0]).toBe("smallTalk");
+
+  await act(page, "smallTalk");
+  s = await snapshot(page);
+  expect(s.transcript[s.transcript.length - 1].reply).toBeTruthy();
+  // the one repeatable move — a conversation is not a checklist
+  expect(s.liveActs).toContain("smallTalk");
+
+  await page.waitForTimeout(6000);            // let the hands actually dry
+  s = await snapshot(page);
+  expect(s.liveActs).not.toContain("smallTalk");
+});
+
+test("asking which arm is the only way an off-limits side is ever disclosed", async ({ page }) => {
+  await open(page);
+  await reach(page, "askArm");
+  const s = await snapshot(page);
+  expect(s.askedArm).toBe(true);
+  expect(s.transcript[s.transcript.length - 1].reply).toMatch(/Not the (left|right)|Either|back of my left hand/i);
+});
+
+test("what you would say is offered as the sentence, not as a description of it", async ({ page }) => {
+  await open(page);
+  await reach(page, "greet");
+  // The difference between the open ask and its leading twin is the whole
+  // lesson of the room, and it is invisible the moment either is paraphrased.
+  await expect(page.locator('[data-arr="askNameOpen"]')).toContainText("Could you tell me your full name");
+  await expect(page.locator('[data-arr="askNameLeading"]')).toContainText("is that right?");
+});
+
+test("the room does not go red for being incomplete", async ({ page }) => {
+  // Being two identifiers short thirty seconds into meeting somebody is not a
+  // failure state, it is where you are. The red is kept for what can hurt them.
+  await open(page);
+  await expect(page.locator(".arrival .arr-chip.bad")).toHaveCount(0);
+  await expect(page.locator(".arrival .stg-msg.block")).toHaveCount(0);
+
+  await page.locator('[data-arr-scrub="20"]').click();
+  await act(page, "glove");
+  await act(page, "touchPhone");
+  await expect(page.locator(".arrival .arr-chip.bad")).toHaveCount(1);
+});
+
+test("a nickname does not leave the leading question as the only way forward", async ({ page }) => {
+  await open(page);
+  await reach(page, "askNameOpen");
+  const s = await snapshot(page);
+  if(!s.identifiers.length){
+    // they gave what they are CALLED, which confirms nothing — so the open ask
+    // has to still be there, beside its twin, rather than herding the learner
+    // into the one mistake the room exists to warn them about
+    expect(s.liveActs).toContain("askNameOpen");
+    expect(s.liveActs).toContain("askNameLeading");
+    await act(page, "askNameOpen");
+    expect((await snapshot(page)).identifiers).toEqual(["name"]);
+  }
 });

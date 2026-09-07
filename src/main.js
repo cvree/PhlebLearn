@@ -589,16 +589,24 @@ function installTestSeam(){
       const { ENC } = await import("./game/gameState.js");
       const s = ENC && ENC.collect && ENC.collect.introduction;
       if(!s) return null;
-      const { evaluateIntroduction, identifiersObtained } =
+      const { evaluateIntroduction, identifiersObtained, liveActs, openDisclosures } =
         await import("./venipuncture/introduction/introductionRules.js");
       const r = evaluateIntroduction(s);
       return {
         greeted: s.greeted,
+        /* What the room is offering right now, and why. A beat that is live
+           because of something the patient just said is the difference
+           between this and a checklist, so the browser suite can see it. */
+        liveActs: liveActs(s, 3),
+        openDisclosures: openDisclosures(s),
+        reclined: !!s.reclined,
+        adhesiveNoted: !!s.adhesiveNoted,
         identifiers: identifiersObtained(s),
         leadingAsks: s.leadingAsks,
         orderConfirmed: s.orderConfirmed, explained: s.explained,
         asked: { allergies: s.asked.allergies, fainting: s.asked.fainting },
         positioned: s.positioned,
+        askedArm: !!s.asked.arm,
         hygieneSeconds: Math.round(s.hygieneSeconds*10)/10,
         dryingSeconds: Math.round(s.dryingSeconds*10)/10,
         gloved: s.gloved, gloveMaterial: s.gloveMaterial,

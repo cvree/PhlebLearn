@@ -1242,3 +1242,115 @@ off the guidance block now, and the seam grew `holdSteps()` and `endStep()` —
 a step that ends itself a beat after becoming ready is a race for any test
 asserting that it became ready. `tests/trayCarryover.spec.js` is new (11
 tests); `tests/autoAdvance.spec.js` was rewritten around Learn advancing.
+
+## Patient interaction pass ✅ complete (`claude/patient-interaction-flow-rbk2l4`)
+
+The arrival room had already stopped being a screen in a procedure. It had not
+yet started being a conversation. Meeting somebody was three buttons
+describing things to do, over a row of chips grading you on how many of them
+you had done, in a room where nobody had said a word until you clicked — a
+form with fewer fields, and a scoreboard on top of it. This pass is about the
+flow of that, and about how little of it needed to be strict.
+
+### Nobody had a voice
+
+Every patient answered identically. "Hello." — from the frightened teenager,
+the man who had been fasting since nine, and the veteran who has been stuck
+four hundred times. Ten patients in a row said the same eleven sentences,
+which is the fastest way there is to teach a learner that the person in the
+chair is scenery.
+
+`introductionState.js` has a `VOICES` table now, keyed on `patient.voice` (the
+archetype's) and falling back to `patient.mood` — both of them data the
+encounter has been generating since archetypes landed and never once put on
+screen. What changes is the WORDING. What the reply MEANS — whether the
+identifier landed, whether the latex was disclosed — is identical across every
+voice, because that is what the rest of the game reads. Variants are picked by
+how far into the conversation you are rather than at random, so the same
+conversation plays the same way twice.
+
+The one reply that does NOT vary is the agreeable "…yes, that's right." to a
+leading question. Everybody says it — the frightened one, the bored one, the
+one who has done this two hundred times — because if it changed with the
+person a learner could start reading the trap off the tone of the answer
+instead of off what they asked.
+
+### The list was the same for everybody, forever
+
+`liveActs()` returned the top three undone items of a fixed ten. It offers
+what this conversation is about right now: the beats a **disclosure** has
+opened come first, ahead of the rest of the interview, and drop out again once
+they are said.
+
+They told you they have gone out during a draw before → lay the chair back.
+They told you latex brings them up in a rash and there is latex on your tray →
+change it, through the same one write path, so the grader sees it. Plasters
+bring them out → plan a gauze wrap now rather than at the end. They are
+visibly not comfortable → talk them through what happens next. None of those
+exists before its trigger, all of them are trigger data (`openDisclosures()`),
+and none of them is ever a mistake to skip.
+
+`ASK_ARM` is new and is the archetype system finally paying a bill it has been
+running up since it shipped: "One arm off limits" says *asking is what tells
+you which*, the side is deliberately printed on no requisition anywhere — and
+until now nothing in the game ever asked.
+
+### The five seconds your hands dry
+
+Gloves over wet hands tear, so there are five real seconds between the sink
+and the glove box, and they were five seconds of watching a number climb.
+Five seconds is exactly long enough for one more exchange, so the room offers
+one: small talk, the only repeatable move here, answered with the patient's
+own `archetypeLines` — which the game has been generating for every patient
+and never said out loud. Half of them are clinically useful. The veteran tells
+you where their good vein is while your hands dry.
+
+### It read as a scoreboard
+
+Three coloured pills, two of them red for the whole opening of every
+encounter. Being two identifiers short thirty seconds into meeting somebody is
+not a failure state, it is where you are. That row is a sentence now — *"So
+far you have their name. One more source and you know who this is."* — and
+nothing in the room is coloured for being incomplete. `toneFor()` keeps the
+red voice for the two or three things that can actually hurt the patient in
+the chair: contaminated gloves, latex on an allergic patient, gloves pulled on
+over unwashed hands. The gate is unchanged, and it is still the only one.
+
+### And what you say is what you say
+
+A button reading "Ask them to state their full name" is an instruction to
+produce a sentence. A button reading *"Could you tell me your full name,
+please?"* is the sentence. That matters most for the leading pair, where the
+difference between the two IS the lesson and is invisible the moment either
+one is paraphrased — so both are quoted, side by side, exactly as before. The
+paraphrase survives as the accessible label.
+
+The transcript is laid out as speech rather than as a log, the patient is at
+the top of the room with a face and a thing they are doing when you walk in,
+and the rub button fills as it is held.
+
+### The score could only ever go down
+
+Every measurement in the step was a subtraction, and the step had nothing at
+all to say about the difference between *hearing* "I went out last time" and
+doing something about it — which is most of what separates a competent
+phlebotomist from one who asked all the questions on the card.
+`actedOnDisclosures()` is credit, bonus-only: gated on the disclosure actually
+having been made, absent from `mistakes`, absent from `missedQuestions`, and a
+learner who does none of it scores exactly what they scored before.
+
+### What this cost
+
+`introductionCoach.js` is deleted — the five-fieldset screen the arrival room
+replaced two passes ago, still compiling, imported by nothing. Its stylesheet
+was already linked and already orphaned, so the room's styles moved into it
+out of `venipuncture.css`, where they never belonged.
+`tests/introduction.spec.js` grows 19 tests and `introduction.e2e.spec.js` six;
+one existing test learned about `ASK_ARM`.
+
+And the browser suite found a real one on the way through. A patient who gives
+a NICKNAME to the first open ask confirms nothing — that is the trap — and the
+room then took the question away, because it had been asked, leaving the
+LEADING variant as the only way forward. The room was herding the learner into
+the one mistake it exists to warn them about. An ask that did not land what it
+was for stays on offer now, beside its twin, until it does.
