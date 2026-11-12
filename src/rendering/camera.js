@@ -79,16 +79,40 @@ export function setDefaultOrbit(){
   if(orbit.target&&orbit.target.set) orbit.target.set(spec.target.x,spec.target.y,spec.target.z);
   clampOrbit();
 }
-// smooth camera glide (used for the rearrange-mode zoom-out)
+// smooth camera glide (used for the rearrange-mode zoom-out and for turning
+// to face a patient who has just walked in)
 let camTween=null;
 export function easeInOut(x){ return x<0.5 ? 4*x*x*x : 1-Math.pow(-2*x+2,3)/2; }
-export function tweenCamera(toR,toPhi,dur){ if(!orbit) return; camTween={t:0,dur:dur||0.9,fromR:orbit.radius,toR:toR,fromPhi:orbit.phi,toPhi:toPhi}; }
+export function tweenCamera(toR,toPhi,dur,toTheta){
+  if(!orbit) return;
+  camTween={t:0,dur:dur||0.9,fromR:orbit.radius,toR:toR,fromPhi:orbit.phi,toPhi:toPhi,
+    fromTheta:orbit.theta,
+    // the short way round, so a camera parked at -3 does not spin through 5 radians to reach +1
+    dTheta: toTheta==null ? 0 : normAngle(toTheta-orbit.theta)};
+}
+/** A hand on the canvas outranks a glide: the learner is steering now. */
+export function cancelCamTween(){ camTween=null; }
+/**
+ * Turn to face whoever is in the chair.
+ *
+ * The default orbit is a three-quarter view from above — right for looking at
+ * a room, and exactly wrong for meeting someone in it: the patient arrived,
+ * said hello, and the camera showed the top of their hat.
+ */
+export function faceThePatient(instant){
+  if(!orbit) return;
+  const spec=currentRoomSpec();
+  const to={r:Math.min(4.5,spec.camMax),phi:1.22,theta:0.82};
+  if(instant){ orbit.radius=to.r; orbit.phi=to.phi; orbit.theta=to.theta; updateCamera(); return; }
+  tweenCamera(to.r,to.phi,1.1,to.theta);
+}
 export function tickCamTween(dt){
   if(!camTween||!orbit) return;
   camTween.t=Math.min(1, camTween.t + (dt||0)/camTween.dur);
   const e=easeInOut(camTween.t);
   orbit.radius=camTween.fromR+(camTween.toR-camTween.fromR)*e;
   orbit.phi  =camTween.fromPhi+(camTween.toPhi-camTween.fromPhi)*e;
+  if(camTween.dTheta) orbit.theta=camTween.fromTheta+camTween.dTheta*e;
   updateCamera();
   if(camTween.t>=1) camTween=null;
 }

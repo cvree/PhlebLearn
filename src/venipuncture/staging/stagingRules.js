@@ -57,6 +57,18 @@ function flawMessage(def){
 }
 
 function tubeName(k){ return (TUBES[k] && TUBES[k].name) || k; }
+/**
+ * "a light blue", "an SST (gold)". Colour names go lower-case mid-sentence;
+ * an abbreviation does not, and takes "an" when it is SAID with a vowel —
+ * this used to print "a sst (gold) tube".
+ */
+function tubeArticle(k){
+  const name = tubeName(k);
+  const abbr = /^[A-Z]{2,}\b/.test(name);
+  const shown = abbr ? name : name.toLowerCase();
+  const an = abbr ? /^[AEFHILMNORSX]/.test(name) : /^[aeiou]/.test(shown);
+  return `${an ? "an" : "a"} ${shown}`;
+}
 
 /**
  * @param {object} state    from createStagingState()
@@ -137,7 +149,7 @@ export function evaluateStaging(state, catalog){
   const goodTubes = stagedTubes.filter(d=>isUsable(d) && !state.items[d.id].contaminated);
   required.forEach(k=>{
     if(!goodTubes.some(d=>d.tubeKey===k)){
-      add(ISSUE.TUBE_MISSING, "block", `The order needs a ${tubeName(k).toLowerCase()} tube and there isn't a usable one staged.`,
+      add(ISSUE.TUBE_MISSING, "block", `The order needs ${tubeArticle(k)} tube and there isn't a usable one staged.`,
         { category:CATEGORY.TUBE, tubeKey:k });
     }
   });

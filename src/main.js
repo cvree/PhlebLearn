@@ -11,7 +11,7 @@ import * as THREE from "three";
 import { createRenderer, getRenderer } from "./rendering/renderer.js";
 import { createScene } from "./rendering/scene.js";
 import { createLighting } from "./rendering/lighting.js";
-import { createCamera, orbit, setDefaultOrbit, updateCamera, tickCamTween, wallOpacityForSide } from "./rendering/camera.js";
+import { createCamera, orbit, setDefaultOrbit, updateCamera, tickCamTween, cancelCamTween, wallOpacityForSide } from "./rendering/camera.js";
 import { applyTheme } from "./rendering/materials.js";
 import { preloadModels } from "./rendering/modelRegistry.js";
 import { registerSupplyModels, SUPPLY_MODEL_IDS } from "./venipuncture/staging/supplyModels.js";
@@ -126,6 +126,7 @@ function setupInput(canvasEl){
     if(beginGesture(e, canvasEl, { reach: playMode() })) return;
     benchHandUp();
     if(arrangeIsOpen() && arrangeDrag.tryGrab(e)) return;
+    cancelCamTween();
     orbitControls.onPointerDown(e);
   });
   canvasEl.addEventListener("pointermove", e=>{
@@ -268,6 +269,7 @@ function animate(){
     if(mascot){ mascot.visible=onMenu; mascot.rotation.set(0,0,0); mascot.scale.set(0.52,0.52,0.52); if(mascot.userData.eyes) mascot.userData.eyes.forEach(e=>e.scale.y=1); }
     if(patientGroup){patientGroup.position.y=0;patientGroup.rotation.y=0;const pb=patientGroup.userData.body||patientGroup.children[0];if(pb)pb.scale.y=1;}
     tubeMeshes.forEach(g=>{ g.scale.y=1; g.rotation.y=0; g.position.y=g.userData.baseY+(g.userData.selected?0.35:0); });
+    frameRoomView(true);
     renderer.render(scene,camera); return;
   }
   if(mascot){
@@ -317,7 +319,56 @@ function animate(){
       g.position.y=g.userData.baseY+Math.max(0,Math.sin(t*3+g.position.x))*0.05;
     } else { g.scale.y=1; g.rotation.y=0; g.position.y=g.userData.baseY; }
   });
+  frameRoomView(false);
   renderer.render(scene,camera);
+}
+
+/* THE ROOM IS FRAMED IN THE PART OF THE SCREEN YOU CAN SEE.
+
+   The camera looks at the middle of the room, and the middle of the room was
+   being drawn at the middle of the WINDOW — a third of which, on a wide
+   screen, is the panel. So the patient sat down behind it. The bench scenes
+   already subtract the panel from their framing (venipuncture/viewport.js);
+   this is the same idea for the room, done as a view offset so the orbit, the
+   wall cutaway and every raycast keep working in the coordinates they had.
+
+   Eased, because the panel changes height from screen to screen and a view
+   that snapped with it would read as the room lurching. */
+const roomView={x:0,y:0,w:0,h:0,on:false};
+const _pv=new THREE.Vector3();
+function frameRoomView(snap){
+  if(!camera) return;
+  const W=innerWidth, H=innerHeight;
+  let tx=0, ty=0;
+  const p=document.getElementById("panel");
+  if(p && document.body.dataset.panel!=="hidden" && !arrangeIsOpen()){
+    const r=p.getBoundingClientRect();
+    if(r.width>0 && r.height>0 && r.top<H && r.left<W){
+      if(r.width < W*0.75) tx=(W-r.left)/2;               // side sheet: slide the room left
+      else{
+        ty=Math.min(H*0.28,(H-r.top)/2);                   // bottom sheet: lift it
+        /* A portrait screen is also too NARROW to hold the room's centre and
+           the chair at once, so on a phone the patient sat half off the right
+           edge. While someone is in the chair, they are what gets centred. */
+        if(patientGroup){
+          _pv.set(patientGroup.position.x,1.55,patientGroup.position.z).project(camera);
+          const px=(_pv.x*W/2)+roomView.x;                 // where they'd be with no offset
+          const py=(-_pv.y*H/2)+roomView.y;
+          tx=Math.max(-W*0.45,Math.min(W*0.45,px));
+          // ...and in the middle of the strip the sheet leaves above itself
+          ty=Math.max(-H*0.4,Math.min(H*0.4,H/2+py-Math.max(120,r.top)/2-20));
+        }
+      }
+    }
+  }
+  const k=snap||roomView.w!==W||roomView.h!==H ? 1 : 0.12;
+  const nx=roomView.x+(tx-roomView.x)*k, ny=roomView.y+(ty-roomView.y)*k;
+  const settled=Math.abs(nx-roomView.x)<0.05 && Math.abs(ny-roomView.y)<0.05 && roomView.w===W && roomView.h===H;
+  if(settled) return;
+  roomView.x=nx; roomView.y=ny; roomView.w=W; roomView.h=H;
+  if(Math.abs(nx)<0.5 && Math.abs(ny)<0.5){ if(roomView.on){ camera.clearViewOffset(); roomView.on=false; } return; }
+  camera.setViewOffset(W,H,Math.round(nx),Math.round(ny),W,H);
+  roomView.on=true;
 }
 
 /* ========================================================================= */

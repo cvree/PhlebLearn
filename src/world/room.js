@@ -16,7 +16,7 @@ import { box, cyl, sph, mat, regTheme } from "../rendering/materials.js";
 import { currentRoomSpec, getOfficeTier, hasUpgrade } from "../game/progression.js";
 import { SS, saveSS, DARK, ARRANGE, setArrange, state } from "../game/gameState.js";
 import { orbit, clampOrbit, updateCamera, cameraBounds, tweenCamera, normAngle, wallOpacityForSide } from "../rendering/camera.js";
-import { dirLight, fillLight } from "../rendering/lighting.js";
+import { dirLight, fillLight, FILL } from "../rendering/lighting.js";
 import { applyTheme } from "../rendering/materials.js";
 import { toast } from "../ui/notifications.js";
 
@@ -459,7 +459,7 @@ export function updateRoomUpgrades(){
     stickerBookGroup=g;
   }
   if(dirLight) dirLight.color.setHex(hasUpgrade("lamp")?0xffdfba:0xffe8d6);
-  if(fillLight) fillLight.intensity = hasUpgrade("lamp")?0.38:0.26; // a bought lamp makes the room glow cozier
+  if(fillLight) fillLight.intensity = hasUpgrade("lamp")?FILL.lamp:FILL.base; // a bought lamp makes the room glow cozier
   clampOrbit(); updateCamera(); applyTheme(DARK);
 }
 

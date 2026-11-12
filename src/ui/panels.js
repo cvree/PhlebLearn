@@ -32,6 +32,8 @@ import {
 import { PROCEDURE, PROCEDURES, indicatedProcedure } from "../venipuncture/procedure.js";
 import { runDialogue, optionStep, teach, says, DOT, pEmoji, showHint } from "../game/dialogue.js";
 import { getScene } from "../rendering/scene.js";
+import { faceThePatient } from "../rendering/camera.js";
+import { REDUCED } from "../game/gameState.js";
 import { spawnPatient, removePatient } from "../world/patient.js";
 import { resetTubeSelection } from "../world/tubeRack.js";
 import { createProcedureState, renderCurrentStep } from "../venipuncture/accessibilityFallback.js";
@@ -62,7 +64,8 @@ import { armChallenges, disarmChallenges, armedChallengeIds, lockLoadout, unlock
  */
 export function syncTop(){
   const inEncounter = state !== "idle" && state !== "summary" && state !== "score";
-  const xp = $("tXp"), coins = $("tCoins");
+  const xp = $("tXp"), coins = $("tCoins"), chip = $("coinChip");
+  if(chip) chip.classList.toggle("no-score", inEncounter);
   if(inEncounter){
     if(xp) xp.textContent = "—";
     if(coins) coins.textContent = "—";
@@ -70,7 +73,11 @@ export function syncTop(){
     countUp(xp, SS.xp, { pop:true });
     countUp(coins, SS.coins, { pop:true });
   }
-  $("tPatient").textContent="Patient "+Math.min(SHIFT.index+ (state==="idle"||state==="summary"?0:1), SHIFT.len)+"/"+SHIFT.len;
+  /* Before a shift starts there is no patient to count: "Patient 0/5" on the
+     clock-in screen was a number about a shift nobody had chosen yet (and the
+     5 was a default that matched neither mode). */
+  $("tPatient").textContent = state==="idle" ? ""
+    : "Patient "+Math.min(SHIFT.index+(state==="summary"?0:1), SHIFT.len)+"/"+SHIFT.len;
 }
 function animatePanelIn(){ if(!panel)return; panel.classList.remove("enter"); void panel.offsetWidth; panel.classList.add("enter"); fxPanelIn(); }
 
@@ -88,6 +95,11 @@ export function refreshIdle(){ if(state === "idle") render(); }
 
 export function render(){
   renderStep();
+  /* A new screen starts at its top. The panel is one scrolling element reused
+     by every screen, so pressing a button at the bottom of one (which is where
+     "Prepare your work area" is) opened the next already scrolled halfway
+     down, past its own heading. */
+  if(panel) panel.scrollTop = 0;
   animatePanelIn();
   musicForState();
 }
@@ -139,14 +151,15 @@ function renderIdle(){
   const fresh = !SS.shifts && !SS.xp;
   panel.innerHTML=`
     <h2>🩺 Clock in</h2>
-    <div class="tubechips">
-      <span class="pill">⭐ XP ${SS.xp}</span>
-      <span class="pill">🪙 ${SS.coins}</span>
-      <span class="pill">🎖️ ${SS.badges.length} badges</span>
-      <span class="pill">📋 Shifts ${SS.shifts}</span>
+    <p class="sub idle-lede">${fresh
+      ? "Welcome to the draw room. Your first patient is in the waiting area — Learn walks you through every step with them."
+      : "Welcome back. Pick a shift — the waiting room is filling up."}</p>
+    ${fresh && !equipmentPills() ? "" : `<div class="tubechips">
+      <span class="pill">🎖️ ${SS.badges.length} badge${SS.badges.length===1?"":"s"}</span>
+      <span class="pill">📋 ${SS.shifts} shift${SS.shifts===1?"":"s"}</span>
       <span class="pill">🏠 ${getRoomLevel().name}</span>
       ${equipmentPills()}
-    </div>
+    </div>`}
 
     <button class="btn ${fresh ? "cta-pulse starborder" : "alt"} modecard" id="modeLearn">
       <span class="mc-title">🎓 Learn</span>
@@ -157,9 +170,9 @@ function renderIdle(){
     <button class="btn ${fresh ? "alt" : "cta-pulse starborder"} modecard" id="modePlay">
       <span class="mc-title">🩸 Play</span>
       <span class="mc-sub">A real shift. Nothing is said until the report.</span>
-      <span class="mc-stat">${line(MODES.PLAY)}</span>
+      <span class="mc-stat">${SHIFT_LEN[MODES.PLAY]} patients · ${line(MODES.PLAY)}</span>
     </button>
-    <div class="mode-note">${masteryLine()}</div>
+    ${masteryLine()}
     ${SS.weak.length?`<div class="hint">Weak topics queued for Learn: ${SS.weak.length}</div>`:""}
     ${armedChallengesHTML()}
   `;
@@ -195,16 +208,28 @@ function armedChallengesHTML(){
 function masteryLine(){
   const m = normaliseMastery(SS.mastery);
   const worst = weakestTrack(m);
-  const stars = TRACKS.map(t => `${t.label} ${"★".repeat(m[t.id].stars)}${"☆".repeat(5 - m[t.id].stars)}`);
   /* On a save with no draws behind it every track is at zero, so "weakest
      right now" would pick one arbitrarily and present a tie as a verdict. */
   const anyEarned = TRACKS.some(t => m[t.id].stars > 0);
   const head = !anyEarned
-    ? "Nothing recorded yet — every technique starts at zero stars."
+    ? "Seven techniques, five stars each. Earn them at the chair."
     : worst && worst.rec.stars < 5
       ? `Weakest right now: <b>${worst.track.label}</b>.`
       : "Every technique at five stars.";
-  return `${head} <span class="mastery-strip">${stars.join(" · ")}</span>`;
+  /* A grid, one technique to a cell. This was a single centred sentence of
+     thirty-five star glyphs separated by dots, which wrapped wherever the
+     panel width happened to cut it and could not be read as seven things. */
+  const cells = TRACKS.map(t => {
+    const n = m[t.id].stars;
+    return `<span class="ms-cell${worst && anyEarned && worst.track.id===t.id && n<5 ? " weak" : ""}">
+      <span class="ms-name">${t.label}</span>
+      <span class="ms-stars" aria-label="${n} of 5 stars"><b>${"★".repeat(n)}</b>${"★".repeat(5 - n)}</span>
+    </span>`;
+  }).join("");
+  return `<div class="mastery">
+    <div class="mastery-head">${head}</div>
+    <div class="ms-grid">${cells}</div>
+  </div>`;
 }
 /* The kit the learner owns, shown on the clock-in screen because it changes
    what the next draw will be — a device choice, veins they can see, tubes a
@@ -293,6 +318,8 @@ function nextPatient(){
   setEnc({p, selected:[], ordered:[], idChoice:null, labelFields:{name:false,iddob:false,datetime:false,initials:false},
        handlingChoice:null, respondChoice:null, scores:{}, startedAt:Date.now()});
   spawnPatient(getScene(), p);
+  // Turn to look at them. A cut rather than a glide when motion is reduced.
+  try{ faceThePatient(REDUCED); }catch(_){}
   resetTubeSelection();
   go("review");
 }
@@ -1504,14 +1531,18 @@ function renderSummary(){
   const avgDrawTAT = fmtDuration(times.length? times.reduce((a,b)=>a+b,0)/times.length : 0);
   panel.innerHTML=`
     <h2>${teaching?"🎓 Lesson complete!":"🏁 Shift complete!"}</h2>
-    ${teaching?`<div class="lesson"><span class="lh">You've learned the full shift flow!</span>You walked through verifying patients, choosing tubes, the order of draw, labeling, handling, and professional responses. When you're ready to test yourself, try a scored shift.</div>`
+    ${teaching?(SHIFT.missed&&SHIFT.missed.length
+      /* It used to congratulate every lesson on having "learned the full shift
+         flow", including one where every draw was walked away from. */
+      ? `<div class="lesson"><span class="lh">That's the whole flow, start to finish.</span>A few steps did not go to plan this time — they are listed below, and the next guided shift will slow down on exactly those. Nobody gets a draw right the first time they tie a tourniquet.</div>`
+      : `<div class="lesson"><span class="lh">You've learned the full shift flow!</span>You met each patient, prepared the tray, drew in order, labelled at the chair and sent the specimens off intact. When you're ready to do it with nobody talking you through it, try Play.</div>`)
       :`${starHTML(stars)}
     <p class="sub" style="text-align:center">Average rating ${avg}% across ${SHIFT.len} patients.</p>`}
     <div class="tubechips">
       ${teaching?"":`<span class="pill">🪙 +${SHIFT.coins||0} this shift</span>`}
       <span class="pill">⭐ XP ${SS.xp}</span>
       <span class="pill">🪙 ${SS.coins} total</span>
-      <span class="pill">🏆 Best ${SS.bestRating}%</span>
+      ${SS.bestRating>0?`<span class="pill">🏆 Best ${SS.bestRating}%</span>`:""}
       <span class="pill">🔥 Pace: ${difficultyName()}</span>
     </div>
     ${teaching?"":`<div class="req"><b>🕒 Turnaround Time (TAT)</b><br>

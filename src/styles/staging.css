@@ -24,7 +24,6 @@
 body[data-staging="on"] #resetCam,
 body[data-staging="on"] #shopBtn,
 body[data-staging="on"] #stickerBtn{display:none}
-body[data-staging="on"] #settingsBtn{top:calc(var(--safe-t) + var(--fb-top))}
 
 /* Collapsing the coach panel gives the whole canvas to the work area. The
    staging camera re-frames itself from the panel's real bounding box, so
@@ -90,6 +89,9 @@ body[data-panel="hidden"] .disclaimer{opacity:.55}
   font-weight:700;line-height:1.45;background:#fbf7ff;color:var(--ink-soft)}
 .stg-msg b{color:var(--ink)}
 .stg-msg.block{border-left:4px solid var(--bad)}
+/* A step nobody has touched yet: the same sentence, as an instruction rather
+   than a verdict. See venipuncture/stepGuide.js. */
+.stg-msg.opening{border-left:4px solid var(--plum)}
 .stg-msg.warn{border-left:4px solid var(--gold)}
 .stg-msg.ready{border-left:4px solid var(--mint);background:#f1fbf6}
 

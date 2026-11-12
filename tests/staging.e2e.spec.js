@@ -121,7 +121,9 @@ test("the supply step is a physical cart, not a grid of tappable emoji", async (
 
   // the panel is a coach/status layer with a real readiness model behind it
   await expect(page.locator(".stg-checks .stg-chk")).toHaveCount(9);
-  await expect(page.locator(".stg-msg")).toContainText(/still need|Not ready/i);
+  // Before anything has been touched the line is the instruction itself, with
+  // no "Not ready yet." in front of it — see venipuncture/stepGuide.js.
+  await expect(page.locator(".stg-msg")).toContainText(/still need|Not ready|order needs/i);
 
   // and there are real objects on a real cart
   const snap = await snapshot(page);
@@ -347,7 +349,9 @@ test("teaching mode still gates the draw behind a correct tray", async ({ page }
   await openStaging(page, "teach");
   await expect(page.locator(".stg-checks .stg-chk")).toHaveCount(9);
   await expect(page.locator("#stgReady")).toHaveCount(0);
-  await expect(page.locator(".stg-msg")).toContainText(/still need|Not ready/i);
+  // Before anything has been touched the line is the instruction itself, with
+  // no "Not ready yet." in front of it — see venipuncture/stepGuide.js.
+  await expect(page.locator(".stg-msg")).toContainText(/still need|Not ready|order needs/i);
 });
 
 /* ---------- moving the work area ---------------------------------------------------- */

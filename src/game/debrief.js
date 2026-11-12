@@ -61,6 +61,9 @@ export function outcomeLine(o){
   const they = o.pronoun || "They";
   let closing;
   if(o.fainted) closing = `${they} went grey on you and had to lie down.`;
+  /* Nobody is holding an arm that no needle ever reached. A draw left at the
+     supply cart used to end on a patient nursing a puncture they never had. */
+  else if(o.needled === false) closing = `${they} never felt a needle, and will have to come back.`;
   else if(!o.flashed) closing = `${they} are holding ${o.possessive || "their"} arm.`;
   else if(o.sticks > 1 || o.bruised) closing = `${they} were patient about it.`;
   else if(o.anxious) closing = `${they} said that was easier than last time.`;
@@ -172,6 +175,26 @@ export function headlineFix(c){
   return best ? best.text : null;
 }
 
+/**
+ * When no step recorded a mistake but the laboratory still turned a tube away.
+ *
+ * A draw that is abandoned early has no mistakes in its measurements, because
+ * the steps that would have recorded them never ran — so the debrief listed
+ * two rejected tubes and then, directly underneath, "Nothing to fix. That was
+ * a clean draw." The lab's verdict is a thing to fix whether or not a step
+ * module happened to file it.
+ */
+export function labFix(q){
+  if(!q || !q.rejectedCount) return null;
+  const t = (q.tubes || []).find(x => x.verdict === "rejected") || null;
+  if(q.rejectedCount >= q.total){
+    return "Nothing usable reached the lab, so this patient will be drawn again." +
+      (t && t.headline ? " " + t.headline : "");
+  }
+  return t && t.headline ? `The lab turned a tube away. ${t.headline}`
+    : "The lab turned a tube away.";
+}
+
 /* ---------- section scores, for mastery and for the rubric ------------------- */
 
 /**
@@ -220,6 +243,7 @@ export function buildDebrief(o){
     tubesFilled: q ? q.total - q.rejectedCount : 0,
     sticks,
     flashed: !!(ins && ins.inVein),
+    needled: !!ins,
     bruised,
     fainted: !!(cx && cx.fainted),
     anxious: !!(p.archetype === "anxious"),
@@ -243,7 +267,7 @@ export function buildDebrief(o){
       {
         id: "technique",
         lines: techniqueLines(c),
-        fix: headlineFix(c),
+        fix: headlineFix(c) || labFix(q),
         bests: o.bests || [],
         mastery: o.mastery || [],
         elapsedMs: o.elapsedMs || 0,

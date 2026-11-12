@@ -14,6 +14,14 @@
    ========================================================================= */
 
 .arrival{display:flex;flex-direction:column;gap:10px}
+/* THE THINGS YOU CAN DO COME BEFORE THE ESSAY ABOUT THEM.
+   In Learn the "how this step works" fold is open on a first visit, and in
+   source order it sits between the guidance line and the sentences you can
+   say — so a first-time learner met a patient, then five paragraphs, and had
+   to scroll to find out the screen had buttons. The fold keeps its place in
+   the markup (the guide owns it) and is drawn last instead. */
+.arrival>.sg{display:contents}
+.arrival .sg-how{order:30}
 
 /* ---------- who is in the room ------------------------------------------- */
 .arr-who{display:flex;gap:10px;align-items:flex-start}

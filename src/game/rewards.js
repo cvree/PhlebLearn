@@ -129,7 +129,7 @@ export function drawReward(o){
   if(opt.specimensTotal && opt.specimensAccepted === opt.specimensTotal){
     xp += 10; coins += 2; notes.push("every specimen accepted");
   }
-  if(opt.complicationsHandled){ xp += 8; notes.push("nothing missed"); }
+  if(opt.complicationsHandled){ xp += 8; notes.push("no complication missed"); }
 
   return { xp, coins, notes, completion: Math.round(completion*100) };
 }

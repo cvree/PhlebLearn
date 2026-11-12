@@ -44,7 +44,40 @@ function esc(s){
    currently happening", which the composition already knows.
    ---------------------------------------------------------------------------- */
 let currentStep = null;
-export function setGuideStep(id){ currentStep = id || null; }
+export function setGuideStep(id){
+  const next = id || null;
+  if(next !== currentStep) touched = false;
+  currentStep = next;
+  listenForHands();
+}
+
+/* ---------- has the learner done anything yet? --------------------------------
+   Every step opened on a red card: "Not yet.", "Not that one.", "Not ready
+   yet." — a verdict on work nobody had started. It is true that the site has
+   not been cleaned in the first second of the cleaning step; it is not a
+   mistake, and the colour this game uses for mistakes should not be the first
+   thing a learner sees sixteen times per patient.
+
+   So until a hand has gone down on the bench (or on the step's own controls),
+   a blocking line is drawn as the plain instruction it actually is. The moment
+   they act, the coach is speaking about something they did, and it says so.
+   ---------------------------------------------------------------------------- */
+let touched = false;
+let handsListening = false;
+function listenForHands(){
+  if(handsListening || typeof document === "undefined") return;
+  handsListening = true;
+  const mark = e => {
+    if(touched) return;
+    const t = e.target;
+    if(!t || !t.closest) return;
+    if(t.tagName === "CANVAS" || (t.closest(".vp-stage") && !t.closest(".sg-how"))) touched = true;
+  };
+  document.addEventListener("pointerdown", mark, true);
+  document.addEventListener("keydown", mark, true);
+}
+/** Test seam and programmatic drivers: the step has been acted on. */
+export function markGuideTouched(){ touched = true; }
 export function guideStep(){ return currentStep; }
 
 /* ---------- what has been taught already -------------------------------------
@@ -125,8 +158,10 @@ function whyHTML(id){
 export function stepGuideHTML(o){
   const opt = o || {};
   const id = opt.id || currentStep;
-  const tone = opt.tone || "warn";
-  const line = `${opt.lead ? `<b>${esc(opt.lead)}</b> ` : ""}${esc(opt.line || "")}`;
+  const opening = !touched && opt.tone === "block";
+  const tone = opening ? "opening" : (opt.tone || "warn");
+  const lead = opening ? "" : opt.lead;
+  const line = `${lead ? `<b>${esc(lead)}</b> ` : ""}${esc(opt.line || "")}`;
   const why = whyHTML(id);
   const how = opt.how || "";
   const body = `${why}${how ? `<div class="sg-do">${how}</div>` : ""}`;
@@ -161,5 +196,5 @@ export function stepHintHTML(hint, ready){
  * otherwise never notice the step becoming "taught" mid-draw.
  */
 export function guideSignature(){
-  return `${currentStep || "-"}:${hasSeenStep(currentStep) ? 1 : 0}:${closedByHand.has(currentStep) ? 1 : 0}`;
+  return `${currentStep || "-"}:${hasSeenStep(currentStep) ? 1 : 0}:${closedByHand.has(currentStep) ? 1 : 0}:${touched ? 1 : 0}`;
 }

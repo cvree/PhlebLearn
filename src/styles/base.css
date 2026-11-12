@@ -33,17 +33,39 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 .titlechip{font-size:13px;color:var(--plum)}
 .subbrand{opacity:.34;font-size:10.5px;font-weight:800;margin-left:2px}
 #coinChip{cursor:pointer;user-select:none}
+/* During a draw the chip carries no score at all (see ui/panels.js syncTop).
+   The values are still written as dashes for anything reading the DOM, but a
+   row of "⭐ — 🪙 —" looks like a counter that failed to load, so the two
+   halves are simply not drawn. */
+#coinChip.no-score .chip-score{display:none}
+#coinChip .chip-patient:empty{display:none}
 #coinChip:hover{transform:translateY(-1px)}
 @media(max-width:560px){.subbrand{display:none}.titlechip{font-size:12.5px}.badgechip{gap:6px;padding:6px 8px}}
 
 .disclaimer{position:absolute;bottom:calc(8px + var(--safe-b));left:50%;transform:translateX(-50%);z-index:5;
   background:rgba(255,253,254,.86);border:1px solid var(--line);border-radius:10px;padding:4px 10px;
   font-size:10.5px;font-weight:700;color:var(--ink-soft);max-width:92%;text-align:center;pointer-events:none}
+/* On a wide screen the panel is docked bottom-right, and a centred line ran
+   underneath it with its last words cut off. It keeps to the left of the
+   panel there, in the width the panel leaves. */
+@media(min-width:760px){
+  .disclaimer{left:calc(12px + var(--safe-l));transform:none;text-align:left;max-width:calc(100% - 430px)}
+}
 
 .floatbtn{position:absolute;z-index:6;pointer-events:auto;border:none;background:rgba(255,253,254,.92);border:2px solid var(--line);
   border-radius:12px;padding:8px 10px;font-weight:900;font-size:12px;box-shadow:var(--shadow);cursor:pointer;color:var(--plum);font-family:inherit;
   top:calc(var(--safe-t) + var(--fb-top) + var(--fb-row,0) * var(--fb-step));transition:transform .08s,box-shadow .15s}
-.floatbtn.fb-right{right:calc(12px + var(--safe-r))}
+/* The right-hand buttons live in one flex group (see index.html). */
+.fabs{position:absolute;z-index:6;pointer-events:none;display:flex;gap:6px;
+  top:calc(var(--safe-t) + var(--fb-top));right:calc(12px + var(--safe-r))}
+.fabs .floatbtn{position:static}
+.fabs{flex-direction:row;align-items:center}
+/* On a phone the four are icons: as a column of labelled buttons they stood
+   in front of the patient's face, and as a labelled row they do not fit. */
+@media(max-width:759px){
+  .fabs .fab-lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .fabs .floatbtn{min-width:40px;text-align:center;font-size:15px;padding:7px 9px}
+}
 /* left edge on purpose: on a tall viewport the panel grows to 80vh and would
    sit on top of anything stacked with the right-hand buttons. */
 .floatbtn.fb-left{left:calc(12px + var(--safe-l));z-index:7}

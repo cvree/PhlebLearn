@@ -70,7 +70,17 @@
 .sec-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 
 /* ---------- the mode picker on the idle screen --------------------------- */
-.mode-note{font-size:11.5px;color:var(--ink-soft);margin:-4px 0 8px;text-align:center}
+.mode-note{font-size:11.5px;color:var(--ink-soft);margin:8px 0;text-align:center}
+.idle-lede{margin:2px 0 10px}
+.mastery{margin:14px 0 2px;border:1px solid var(--line);border-radius:14px;background:#fbfaff;padding:10px 12px}
+.mastery-head{font-size:12px;font-weight:800;color:var(--ink-soft);margin-bottom:8px}
+.mastery-head b{color:var(--plum)}
+.ms-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
+.ms-cell{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:800;color:var(--ink)}
+.ms-cell.weak .ms-name{color:var(--plum)}
+.ms-stars{letter-spacing:1px;color:#cdbfe4;font-size:12.5px;white-space:nowrap}
+.ms-stars b{color:var(--gold);font-weight:400}
+@media(max-width:340px){.ms-grid{grid-template-columns:1fr}}
 
 /* ---------- the two mode cards on the clock-in screen ---------------------
    Two, where there used to be four. Each card says what happens rather than

@@ -22,7 +22,11 @@
 }
 @media(min-width:760px){
   .panel{left:auto;right:calc(14px + var(--safe-r));bottom:calc(14px + var(--safe-b));width:380px;
-    border-radius:18px;border:2px solid var(--line);max-height:80vh;padding:14px 16px 18px}
+    border-radius:18px;border:2px solid var(--line);padding:14px 16px 18px;
+    /* Never taller than the space under the top row of buttons, whatever the
+       window height — at 80vh flat, a short laptop window put the panel on
+       top of them. */
+    max-height:min(80vh, calc(100vh - 112px - var(--safe-t) - var(--safe-b)))}
 }
 .panel h2{margin:0 0 4px;font-size:18px}
 .panel .sub{margin:0 0 10px;color:var(--ink-soft);font-size:13px;font-weight:700;line-height:1.4}
