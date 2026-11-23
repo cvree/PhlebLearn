@@ -7,7 +7,9 @@
    ========================================================================= */
 import { $, panel } from "../dom.js";
 import { FX, fxPanelIn, countUp, blurText } from "../fx.js";
-import { sfx } from "../audio/audioManager.js";
+import { sfx, chime } from "../audio/audioManager.js";
+import { patientStars, techniqueScore, starLine, STAR_RULES, rankFor, rankedUp, shiftTitle,
+  dateKey, withSeed, normaliseDaily, dailyAvailable, liveStreak, startDaily, finishDaily } from "../game/flair.js";
 import { musicForState } from "../audio/audioManager.js";
 import { toast, confetti } from "./notifications.js";
 import { shuffle, pick } from "../utils.js";
@@ -161,6 +163,7 @@ function renderIdle(){
       ${equipmentPills()}
     </div>`}
 
+    ${fresh ? "" : rankCardHTML()}
     <button class="btn ${fresh ? "cta-pulse starborder" : "alt"} modecard" id="modeLearn">
       <span class="mc-title">🎓 Learn</span>
       <span class="mc-sub">Talked through, step by step. Replay any section that went badly.</span>
@@ -172,6 +175,7 @@ function renderIdle(){
       <span class="mc-sub">A real shift. Nothing is said until the report.</span>
       <span class="mc-stat">${SHIFT_LEN[MODES.PLAY]} patients · ${line(MODES.PLAY)}</span>
     </button>
+    ${fresh ? "" : dailyCardHTML()}
     ${masteryLine()}
     ${SS.weak.length?`<div class="hint">Weak topics queued for Learn: ${SS.weak.length}</div>`:""}
     ${armedChallengesHTML()}
@@ -179,6 +183,43 @@ function renderIdle(){
   blurText(panel.querySelector("h2"));
   $("modeLearn").onclick=()=>{ sfx("win"); startShift(MODES.LEARN); };
   $("modePlay").onclick=()=>{ sfx("win"); startShift(MODES.PLAY); };
+  const daily = $("modeDaily");
+  if(daily) daily.onclick=()=>{ chime("daily"); startDailyShift(); };
+}
+
+/** Lifetime XP, given a name and a bar. */
+function rankCardHTML(){
+  const r = rankFor(SS.xp);
+  return `<div class="rank-card">
+    <span class="rk-badge">${r.emoji}</span>
+    <span class="rk-body">
+      <span class="rk-title">Lv ${r.level} · <b>${r.title}</b></span>
+      <span class="rk-bar"><i style="width:${Math.round(r.progress*100)}%"></i></span>
+      <span class="rk-next">${Math.max(0, r.next - SS.xp)} XP to the next rank</span>
+    </span>
+  </div>`;
+}
+
+/** Today's patient: available, or done with how it went. */
+function dailyCardHTML(){
+  const today = dateKey();
+  const d = normaliseDaily(SS.daily);
+  const streak = liveStreak(d, today);
+  const open = dailyAvailable(d, today);
+  const got = d.history[today] || 0;
+  const streakTxt = streak ? ` · 🔥 ${streak}-day streak` : "";
+  if(open){
+    return `<button class="btn modecard daily-card" id="modeDaily">
+      <span class="mc-title">📅 Daily patient</span>
+      <span class="mc-sub">Everyone gets the same patient today. One attempt, no coaching.</span>
+      <span class="mc-stat">1 patient${streakTxt || " · start a streak"}</span>
+    </button>`;
+  }
+  return `<div class="daily-card done">
+    <span class="mc-title">📅 Daily patient · done</span>
+    <span class="dc-stars">${[0,1,2].map(i=>`<b class="${i<got?"lit":""}">★</b>`).join("")}</span>
+    <span class="mc-stat">New patient tomorrow${streakTxt}</span>
+  </div>`;
 }
 
 /* ---------- technique challenges ---------------------------------------------
@@ -304,7 +345,26 @@ function startShift(mode){
   setMode(mode);
   // `tray:null` — a new shift starts at an empty cart, whatever the last one
   // ended with. See venipuncture/staging/trayCarryover.js.
-  setShift({len:SHIFT_LEN[MODE]||1,index:0,patients:[],ratings:[],orderAllOk:true,safetyAllOk:true,coins:0,startMs:Date.now(),patientTimes:[],missed:[],tray:null});
+  setShift({len:SHIFT_LEN[MODE]||1,index:0,patients:[],ratings:[],orderAllOk:true,safetyAllOk:true,coins:0,startMs:Date.now(),patientTimes:[],missed:[],tray:null,stars:[]});
+  nextPatient();
+}
+
+/* ---------- the daily patient -------------------------------------------------
+   One patient a day, the same one all day, scored in silence, one attempt.
+   The patient generator is the ordinary one run from a date seed (see
+   game/flair.js). No challenges ride along: a daily is compared with your own
+   other dailies, and a loadout would make those numbers incomparable. The
+   attempt is spent the moment it starts, so walking out and re-rolling is not
+   a strategy. */
+function startDailyShift(){
+  const today = dateKey();
+  if(!dailyAvailable(SS.daily, today)){ toast("Today's patient is done. A new one arrives tomorrow."); return; }
+  SS.daily = startDaily(SS.daily, today);
+  saveSS();
+  armChallenges([]);
+  lockLoadout();
+  setMode(MODES.PLAY);
+  setShift({len:1,index:0,patients:[],ratings:[],orderAllOk:true,safetyAllOk:true,coins:0,startMs:Date.now(),patientTimes:[],missed:[],tray:null,stars:[],daily:today});
   nextPatient();
 }
 function nextPatient(){
@@ -314,7 +374,7 @@ function nextPatient(){
   // decal painted from one action to the next.
   closeBench();
   if(SHIFT.index>=SHIFT.len){ return endShift(); }
-  const p=makePatient(); SHIFT.patients.push(p);
+  const p = SHIFT.daily ? withSeed(SHIFT.daily, ()=>makePatient()) : makePatient(); SHIFT.patients.push(p);
   setEnc({p, selected:[], ordered:[], idChoice:null, labelFields:{name:false,iddob:false,datetime:false,initials:false},
        handlingChoice:null, respondChoice:null, scores:{}, startedAt:Date.now()});
   spawnPatient(getScene(), p);
@@ -1241,11 +1301,6 @@ function stagingBreakdown(sm){
     </div>`;
 }
 
-function starHTML(stars){
-  let s='<div class="stars">';
-  for(let i=0;i<5;i++){ s+=`<span style="animation-delay:${i*90}ms">${i<stars?'⭐':'☆'}</span>`; }
-  return s+'</div>';
-}
 /* =========================================================================
    THE DEBRIEF, AS FOUR ACTS
 
@@ -1303,6 +1358,22 @@ function renderScore(){
      the ordinary amount, not a penalty and not a bonus. */
   const chal = c.challengeResult || scoreChallenges(armedChallengeIds(), c);
   c.challengeResult = chal;
+
+  /* --- the patient's stars: the debrief's own verdict, as a glyph --------- */
+  if(c.patientStars == null){
+    c.patientStars = patientStars({
+      accepted: q ? q.acceptedCount : 0, total: q ? q.total : 0,
+      technique: techniqueScore(held.sections), oneStick,
+      missedComplication: !!(cx && (cx.missedCount > 0 || cx.worsenedCount > 0 || cx.fainted)),
+    });
+    SHIFT.stars = (SHIFT.stars || []).concat(c.patientStars);
+    if(SHIFT.daily){
+      SS.daily = finishDaily(SS.daily, SHIFT.daily, c.patientStars);
+      c.dailyStreak = SS.daily.streak;
+    }
+  }
+  const stars = c.patientStars;
+  if(c.xpBefore == null) c.xpBefore = SS.xp;
   if(!c.paidOut){
     const m = chal.multiplier;
     held.xp = Math.round(held.xp*m);
@@ -1378,9 +1449,16 @@ function renderScore(){
       </section>
 
       <section class="db-act db-rewards" data-act="3">
+        <div class="db-stars stars-${stars}" aria-label="${stars} of 3 stars">
+          ${[0,1,2].map(i=>`<span class="db-star${i<stars?" lit":""}" data-i="${i}">★</span>`).join("")}
+        </div>
+        <p class="db-star-line">${starLine(stars)}${c.dailyStreak ? ` <b>📅 Daily streak: ${c.dailyStreak} day${c.dailyStreak===1?"":"s"}</b>` : ""}</p>
+        <details class="db-star-rules"><summary>How stars work</summary>
+          <ul>${STAR_RULES.map(r=>`<li><b>${"★".repeat(r.stars)}</b> ${r.text}</li>`).join("")}</ul>
+        </details>
         <div class="db-payout">
-          <span class="db-xp">+${held.xp} XP</span>
-          <span class="db-coins">+${held.coins} 🪙</span>
+          <span class="db-xp">+<b data-to="${held.xp}">0</b> XP</span>
+          <span class="db-coins">+<b data-to="${held.coins}">0</b> 🪙</span>
           ${held.streakPeak >= 2 ? `<span class="db-streak">🔥 ${held.streakPeak} clean sections</span>` : ""}
           ${chal.multiplier > 1 ? `<span class="db-chal-mult">×${chal.multiplier.toFixed(2)} challenge</span>` : ""}
         </div>
@@ -1388,6 +1466,7 @@ function renderScore(){
           ${chal.met.map(ch=>`<li class="met">⚡ <b>${ch.label}</b> — held</li>`).join("")}
           ${chal.missed.map(ch=>`<li class="missed">⚡ <b>${ch.label}</b> — not this time</li>`).join("")}
         </ul>` : ""}
+        ${rankHTML(c.xpBefore, SS.xp)}
         ${held.notes && held.notes.length ? `<ul class="db-notes">${held.notes.map(n=>`<li>${n}</li>`).join("")}</ul>` : ""}
         <button class="btn db-next" id="cont">${lastLabel ? (teaching ? "🎓 Finish lesson" : "🏁 Finish shift") : "▶ Next patient"}</button>
         <button class="btn ghost db-detail-toggle" id="dbDetails">Show the full breakdown</button>
@@ -1423,6 +1502,20 @@ function renderScore(){
   $("cont").onclick = ()=>{ sfx("tap"); SHIFT.index++; removePatient(getScene()); nextPatient(); };
 
   playDebrief(debrief);
+}
+
+/** The rank bar under the payout: where this draw's XP moved you. */
+function rankHTML(before, after){
+  const a = rankFor(before), b = rankFor(after);
+  const up = rankedUp(before, after);
+  const from = up ? 0 : Math.round(a.progress*100);
+  const to = Math.round(b.progress*100);
+  return `<div class="db-rank${up ? " up" : ""}" style="--from:${from}%;--to:${to}%">
+    ${up ? `<div class="db-rankup">RANK UP! <span>${b.emoji} ${b.title}</span></div>` : ""}
+    <div class="db-rank-row"><span class="db-rank-title">${b.emoji} Lv ${b.level} · ${b.title}</span>
+      <span class="db-rank-next">${Math.max(0, b.next - after)} XP to next</span></div>
+    <div class="db-rank-bar"><i></i></div>
+  </div>`;
 }
 
 /**
@@ -1466,9 +1559,33 @@ function playDebrief(debrief){
 
   // Act 4 — everything earned, at once, loud.
   at(t, ()=>{
-    if(acts[3]) acts[3].classList.add("in");
+    if(acts[3]){ acts[3].classList.add("in"); try{ acts[3].scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block:"nearest" }); }catch(_){} }
     sfx("win");
-    confetti(debrief.acts[3].held.coins > 6 ? 44 : 20);
+  });
+  const starEls = [...host.querySelectorAll(".db-star")];
+  starEls.forEach((el, i)=> at(t + 260 + i*380, ()=>{
+    el.classList.add("in");
+    if(el.classList.contains("lit")) chime("star", i); else sfx("tap");
+  }));
+  const lit = host.querySelectorAll(".db-star.lit").length;
+  t += 260 + starEls.length*380;
+  at(t, ()=>{
+    host.querySelectorAll(".db-payout b[data-to]").forEach(el=>{
+      countUp(el, +el.dataset.to, { pop:true });
+    });
+    if(lit) chime("tick");
+    confetti(lit >= 3 ? 90 : lit === 2 ? 44 : 16);
+    if(lit >= 3) host.querySelector(".db-stars").classList.add("perfect");
+  });
+  t += 750;
+  at(t, ()=>{
+    const bar = host.querySelector(".db-rank");
+    if(!bar) return;
+    bar.classList.add("in");
+    if(bar.classList.contains("up")){
+      sfx("coin"); setTimeout(()=>chime("rankup"), 260);
+      confetti(80);
+    }
   });
 
   const skip = ()=>{
@@ -1477,6 +1594,9 @@ function playDebrief(debrief){
     acts.forEach(a => a.classList.add("in"));
     specs.forEach(el => el.classList.add("in"));
     wins.forEach(el => el.classList.add("in"));
+    starEls.forEach(el => el.classList.add("in"));
+    host.querySelectorAll(".db-payout b[data-to]").forEach(el=>{ el.textContent = el.dataset.to; el.dataset.cuVal = el.dataset.to; });
+    const bar = host.querySelector(".db-rank"); if(bar) bar.classList.add("in");
     host.removeEventListener("click", onClick, true);
   };
   const onClick = (e)=>{
@@ -1523,21 +1643,29 @@ function renderSummary(){
   // finished — which is the one "Same again" has to reproduce.
   const lastMode = MODE;
   const avg=Math.round(SHIFT.ratings.reduce((a,b)=>a+b,0)/(SHIFT.ratings.length||1));
-  const stars = avg>=95?5:avg>=80?4:avg>=65?3:avg>=45?2:1;
+  const starList = SHIFT.stars || [];
+  const starSum = starList.reduce((a,b)=>a+b,0);
+  const st = shiftTitle(starSum, starList.length || SHIFT.len);
+  const daily = !!SHIFT.daily;
   const newBadges=SS.badges.map(b=>BADGE_NAMES[b]||b);
   const teaching = guided();
   const shiftTAT = fmtDuration(Date.now()-(SHIFT.startMs||Date.now()));
   const times=SHIFT.patientTimes||[];
   const avgDrawTAT = fmtDuration(times.length? times.reduce((a,b)=>a+b,0)/times.length : 0);
+  const shiftStars = `<div class="shift-hero tone-${st.tone}">
+      <div class="sh-kicker">${daily ? "📅 Daily patient" : teaching ? "🎓 Lesson complete" : "🏁 Shift complete"}</div>
+      <div class="sh-title">${st.emoji} ${daily ? (starSum>=3 ? "Perfect daily" : starSum===2 ? "Nice daily" : "Daily done") : st.title}</div>
+      <div class="sh-stars">${starList.map((n,i)=>`<span class="sh-pt" style="animation-delay:${200+i*160}ms">${[0,1,2].map(k=>`<b class="${k<n?"lit":""}">★</b>`).join("")}</span>`).join("")}</div>
+      <div class="sh-total">${starSum} / ${(starList.length||SHIFT.len)*3} stars${daily && SS.daily && SS.daily.streak ? ` · 🔥 ${SS.daily.streak}-day streak` : ""}</div>
+    </div>`;
   panel.innerHTML=`
-    <h2>${teaching?"🎓 Lesson complete!":"🏁 Shift complete!"}</h2>
+    ${shiftStars}
     ${teaching?(SHIFT.missed&&SHIFT.missed.length
       /* It used to congratulate every lesson on having "learned the full shift
          flow", including one where every draw was walked away from. */
       ? `<div class="lesson"><span class="lh">That's the whole flow, start to finish.</span>A few steps did not go to plan this time — they are listed below, and the next guided shift will slow down on exactly those. Nobody gets a draw right the first time they tie a tourniquet.</div>`
       : `<div class="lesson"><span class="lh">You've learned the full shift flow!</span>You met each patient, prepared the tray, drew in order, labelled at the chair and sent the specimens off intact. When you're ready to do it with nobody talking you through it, try Play.</div>`)
-      :`${starHTML(stars)}
-    <p class="sub" style="text-align:center">Average rating ${avg}% across ${SHIFT.len} patients.</p>`}
+      :`<p class="sub" style="text-align:center">Average rating ${avg}% across ${SHIFT.len} patient${SHIFT.len===1?"":"s"}.</p>`}
     <div class="tubechips">
       ${teaching?"":`<span class="pill">🪙 +${SHIFT.coins||0} this shift</span>`}
       <span class="pill">⭐ XP ${SS.xp}</span>
@@ -1550,8 +1678,8 @@ function renderSummary(){
       <span class="sub">Avg per-draw TAT, bedside collection to dispatch: ${avgDrawTAT}</span></div>`}
     <div class="req"><b>Badges</b><br>${newBadges.length?newBadges.map(b=>`<span class="pill">${b}</span>`).join(""):`<span class="sub">None yet — they arrive as you finish shifts cleanly.</span>`}</div>
     ${SHIFT.missed&&SHIFT.missed.length?`<div class="req"><b>📚 Queued for Learn Mode (${SHIFT.missed.length})</b><br><span class="sub">These are the steps you missed this shift, now lined up for review: ${SHIFT.missed.join(", ")}</span></div>`:""}
-    ${sameAgainHTML(lastMode)}
-    <button class="btn alt" id="again">🚪 Back to clock-in</button>
+    ${daily ? "" : sameAgainHTML(lastMode)}
+    <button class="btn ${daily ? "cta-pulse starborder" : "alt"}" id="again">🚪 Back to clock-in</button>
   `;
   /* The fastest path out of a finished shift is into another one. "Same
      again" keeps the mode AND the loadout, so a player who has just found a
@@ -1560,7 +1688,8 @@ function renderSummary(){
   const same = $("sameAgain");
   if(same) same.onclick = ()=>{ sfx("win"); startShift(lastMode); };
   $("again").onclick=()=>{ sfx("win"); go("idle"); };
-  confetti(70); sfx("win");
+  confetti(starSum >= (starList.length||1)*3 ? 120 : 70); sfx("win");
+  setTimeout(()=>chime("rankup"), 220);
 }
 
 /** The one-click repeat, named after what it will actually give you. */

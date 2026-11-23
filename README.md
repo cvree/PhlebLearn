@@ -111,6 +111,24 @@ you missed nothing.
 Clicking through cannot out-earn technique. That is arithmetic, not policy —
 see `src/game/rewards.js`.
 
+## Stars, ranks, and today's patient
+
+Every patient ends on **1–3 stars**, stamped in at the end of the debrief:
+one for finishing, two for every tube accepted with technique 70+, three for
+one stick, technique 88+ and nothing missed. A shift adds them up and gets a
+title — *Flawless Shift*, *Golden Gloves*, *Solid Shift*, *Rough Morning*.
+
+Lifetime XP climbs a **rank ladder**, from 🧤 *Fresh Gloves* through
+🩸 *Vein Whisperer* to 👑 *Phlebotomy Legend* (and Legend II, III… after
+that). Crossing a rank gets its own fanfare in the debrief.
+
+The **📅 Daily patient** is the same patient for every player that day, seeded
+from the date: one attempt, no coaching, no challenges. Play it on
+consecutive days to build a streak.
+
+None of this appears during a draw. Like every other number in the game, it
+is held for the debrief. See `src/game/flair.js`.
+
 ## Progress
 
 Coins from good draws buy the room — and four pieces of **equipment that
@@ -129,7 +147,7 @@ npm run dev        # http://localhost:5173/
 npm run build      # → dist/
 npm run preview    # serves the production build
 
-npm test           # 800+ unit tests, no browser needed
+npm test           # 840+ unit tests, no browser needed
 npm run test:e2e   # Playwright, against the production build
 npm run verify     # all three, in order — run before merging
 ```

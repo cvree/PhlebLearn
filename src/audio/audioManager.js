@@ -19,6 +19,29 @@ export function sfx(kind){
   }catch(e){}
 }
 
+/** A short run of notes: a star landing (pitch rises with i), or a fanfare. */
+export function chime(kind, i){
+  try{
+    actx=actx||new (window.AudioContext||window.webkitAudioContext)();
+    const seqs={
+      star:[[523.25,659.25,783.99][Math.max(0,Math.min(2,i|0))]*(i>=2?2:1)],
+      rankup:[523.25,659.25,783.99,1046.5,1318.5],
+      daily:[659.25,783.99,987.77],
+      tick:[1200],
+    };
+    const notes=seqs[kind]||seqs.tick;
+    const gap=kind==="star"?0:0.09, len=kind==="tick"?0.05:0.32;
+    notes.forEach((f,k)=>{
+      const t=actx.currentTime+k*gap, o=actx.createOscillator(), o2=actx.createOscillator(), g=actx.createGain();
+      o.type="triangle"; o2.type="sine"; o.frequency.setValueAtTime(f,t); o2.frequency.setValueAtTime(f*2,t);
+      g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(kind==="tick"?0.05:0.12,t+0.015);
+      g.gain.exponentialRampToValueAtTime(0.0001,t+len);
+      o.connect(g); o2.connect(g); g.connect(actx.destination);
+      o.start(t); o2.start(t); o.stop(t+len+0.02); o2.stop(t+len+0.02);
+    });
+  }catch(e){}
+}
+
 let lobbyAudio=null;
 export let musicOn = SS.music!==false;
 export function musicVolNow(){ return typeof SS.musicVol==="number" ? SS.musicVol : 0.55; }

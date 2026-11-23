@@ -1,0 +1,125 @@
+/* =========================================================================
+   FLAIR — patient stars, the rank ladder, the daily patient, the shift title.
+   Everything here lives on screens that are already results screens (the
+   debrief's fourth act, the shift summary, the clock-in). Nothing here is
+   ever drawn during a draw.
+   ========================================================================= */
+
+/* ---------- the three stars, slammed in one at a time --------------------- */
+.db-stars{
+  display:flex; justify-content:center; gap:10px;
+  margin:2px 0 4px; height:74px; align-items:flex-end;
+}
+.db-star{
+  font-size:56px; line-height:1; color:#e4dcf1;
+  opacity:0; transform:scale(2.4) rotate(-25deg);
+  transition:opacity .18s ease, transform .42s cubic-bezier(.2,1.6,.4,1);
+  text-shadow:0 2px 0 rgba(80,60,140,.08);
+  user-select:none;
+}
+.db-star[data-i="1"]{ font-size:68px; }
+.db-star.in{ opacity:1; transform:none; }
+.db-star.lit{ color:var(--gold); text-shadow:0 3px 0 #d48f16, 0 0 22px rgba(243,181,60,.55); }
+.db-stars.perfect .db-star.lit{ animation:starShine 1.6s ease-in-out .2s infinite; }
+@keyframes starShine{
+  0%,100%{ filter:brightness(1); }
+  50%{ filter:brightness(1.25) drop-shadow(0 0 8px rgba(255,210,90,.9)); }
+}
+.db-star-line{ text-align:center; font-weight:800; margin:0 0 4px; font-size:.98rem; }
+.db-star-line b{ display:block; margin-top:4px; color:#d0571b; font-size:.9rem; }
+.db-star-rules{ text-align:center; font-size:.8rem; margin:0 0 10px; color:var(--ink-soft); }
+.db-star-rules summary{ cursor:pointer; font-weight:800; opacity:.75; list-style:none; }
+.db-star-rules summary::-webkit-details-marker{ display:none; }
+.db-star-rules summary::after{ content:" ▾"; }
+.db-star-rules ul{ list-style:none; padding:0; margin:6px 0 0; display:inline-flex; flex-direction:column; gap:3px; text-align:left; }
+.db-star-rules li b{ color:var(--gold); display:inline-block; min-width:3.2em; }
+
+.db-payout b{ font-weight:inherit; display:inline-block; }
+
+/* ---------- rank bar ------------------------------------------------------ */
+.db-rank{
+  margin:4px 0 12px; padding:10px 12px; border-radius:14px;
+  background:linear-gradient(100deg, rgba(107,91,210,.10), rgba(255,156,192,.10));
+  opacity:0; transform:translateY(6px);
+  transition:opacity .3s ease, transform .3s ease;
+}
+.db-rank.in{ opacity:1; transform:none; }
+.db-rank-row{ display:flex; justify-content:space-between; gap:8px; font-size:.84rem; font-weight:800; margin-bottom:6px; flex-wrap:wrap; }
+.db-rank-title{ color:var(--plum); }
+.db-rank-next{ opacity:.6; font-variant-numeric:tabular-nums; }
+.db-rank-bar, .rk-bar{
+  display:block; height:10px; border-radius:99px; overflow:hidden;
+  background:rgba(107,91,210,.14);
+}
+.db-rank-bar i, .rk-bar i{
+  display:block; height:100%; border-radius:inherit;
+  background:linear-gradient(90deg, var(--plum), var(--pink), var(--gold));
+  background-size:200% 100%;
+}
+.db-rank-bar i{ width:var(--from); transition:width 1.1s cubic-bezier(.3,.9,.3,1) .15s; }
+.db-rank.in .db-rank-bar i{ width:var(--to); animation:barGlow 2.2s linear infinite; }
+@keyframes barGlow{ to{ background-position:-200% 0; } }
+
+.db-rankup{
+  text-align:center; font-weight:900; font-size:1.25rem; letter-spacing:.06em;
+  color:#fff; margin:-2px -2px 10px; padding:10px; border-radius:12px;
+  background:linear-gradient(100deg, #6b5bd2, #ff7eb0, #f3b53c);
+  background-size:200% 100%; animation:barGlow 2.4s linear infinite, rankPop .6s cubic-bezier(.2,1.6,.4,1) both;
+  box-shadow:0 8px 24px rgba(107,91,210,.35);
+}
+.db-rankup span{ display:block; font-size:.95rem; letter-spacing:0; margin-top:2px; }
+@keyframes rankPop{ 0%{ transform:scale(.6); opacity:0; } 100%{ transform:none; opacity:1; } }
+
+/* ---------- clock-in: rank card and daily patient ------------------------- */
+.rank-card{
+  display:flex; align-items:center; gap:12px;
+  padding:10px 14px; margin:2px 0 10px; border-radius:16px;
+  background:linear-gradient(100deg, rgba(107,91,210,.10), rgba(243,181,60,.12));
+  border:1.5px solid var(--line);
+}
+.rk-badge{
+  font-size:28px; width:46px; height:46px; flex:none; display:grid; place-items:center;
+  border-radius:50%; background:#fff; box-shadow:0 4px 14px rgba(107,91,210,.2);
+}
+.rk-body{ display:flex; flex-direction:column; gap:5px; flex:1; min-width:0; }
+.rk-title{ font-size:13.5px; font-weight:800; }
+.rk-title b{ color:var(--plum); font-weight:900; }
+.rk-next{ font-size:11px; font-weight:800; opacity:.55; font-variant-numeric:tabular-nums; }
+
+.daily-card{
+  background:linear-gradient(120deg, #fff4d6, #ffe0ec) !important;
+  border:2px solid #f6c86a !important; color:var(--ink) !important;
+}
+.daily-card .mc-title{ color:#b8660b; }
+div.daily-card.done{
+  display:flex; flex-direction:column; align-items:flex-start; gap:3px;
+  padding:12px 16px; border-radius:16px; margin:8px 0;
+  opacity:.9;
+}
+.dc-stars b{ font-size:22px; color:#e4dcf1; font-weight:400; }
+.dc-stars b.lit{ color:var(--gold); text-shadow:0 2px 0 #d48f16; }
+
+/* ---------- shift summary hero -------------------------------------------- */
+.shift-hero{
+  text-align:center; padding:16px 12px 14px; margin:0 0 12px; border-radius:18px;
+  background:linear-gradient(140deg, rgba(107,91,210,.12), rgba(255,156,192,.14));
+  animation:popIn .5s ease both;
+}
+.shift-hero.tone-gold{ background:linear-gradient(140deg, #fff3cf, #ffe1ee); box-shadow:0 0 0 2px #f6c86a inset; }
+.sh-kicker{ font-size:11.5px; font-weight:900; letter-spacing:.14em; text-transform:uppercase; opacity:.6; }
+.sh-title{ font-size:1.7rem; font-weight:900; letter-spacing:-.01em; margin:4px 0 10px; color:var(--plum); text-wrap:balance; }
+.tone-gold .sh-title{ color:#b8660b; }
+.sh-stars{ display:flex; flex-wrap:wrap; justify-content:center; gap:6px 12px; }
+.sh-pt{ display:inline-flex; gap:1px; padding:3px 8px; border-radius:99px; background:rgba(255,255,255,.75); animation:starPop .5s cubic-bezier(.2,1.6,.4,1) both; }
+.sh-pt b{ font-size:18px; color:#e4dcf1; font-weight:400; }
+.sh-pt b.lit{ color:var(--gold); text-shadow:0 1px 0 #d48f16; }
+.sh-total{ margin-top:10px; font-weight:900; font-size:.95rem; font-variant-numeric:tabular-nums; }
+
+@media (prefers-reduced-motion: reduce){
+  .db-star, .db-rank, .db-rank-bar i{ transition:none; }
+  .db-star{ opacity:1; transform:none; }
+  .db-rank{ opacity:1; transform:none; }
+  .db-stars.perfect .db-star.lit, .db-rankup, .db-rank.in .db-rank-bar i, .shift-hero, .sh-pt{ animation:none; }
+}
+body[data-reduced="on"] .db-star{ transition:none; opacity:1; transform:none; }
+body[data-reduced="on"] .db-rank{ transition:none; opacity:1; transform:none; }
