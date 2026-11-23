@@ -18,24 +18,31 @@
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Tiny Vials — a cozy phlebotomy practice game">
 <meta name="twitter:description" content="Seventeen real interactions, measured in real units. A practice tool, not a slideshow with buttons.">
-  <script type="module" crossorigin src="/PhlebLearn/assets/build/index-BF2hGuye.js"></script>
+  <script type="module" crossorigin src="/PhlebLearn/assets/build/index-Dm5jcVa2.js"></script>
   <link rel="modulepreload" crossorigin href="/PhlebLearn/assets/build/three-yHN7xn1O.js">
-  <link rel="stylesheet" crossorigin href="/PhlebLearn/assets/build/index-BEg6h4Ng.css">
+  <link rel="stylesheet" crossorigin href="/PhlebLearn/assets/build/index-WDjlYUSp.css">
 </head>
 <body>
 <div id="app">
   <div class="topbar">
     <div class="badgechip titlechip"><span class="shiny-text">🩸 Tiny Vials</span></div>
     <div class="badgechip" id="coinChip" role="button" tabindex="0" title="Open the cozy office upgrade shop" aria-label="Open the office upgrade shop">
-      <span id="tPatient">Patient 0/5</span>
-      <span>⭐ <b id="tXp">0</b></span>
-      <span>🪙 <b id="tCoins">0</b></span>
+      <span id="tPatient" class="chip-patient"></span>
+      <span class="chip-score">⭐ <b id="tXp">0</b></span>
+      <span class="chip-score">🪙 <b id="tCoins">0</b></span>
     </div>
   </div>
-  <button class="floatbtn fb-right" id="resetCam" style="--fb-row:0">🔄 Recenter</button>
-  <button class="floatbtn fb-right" id="settingsBtn" style="--fb-row:1">⚙️ Settings</button>
-  <button class="floatbtn fb-right" id="shopBtn" style="--fb-row:2">🏠 Shop</button>
-  <button class="floatbtn fb-right" id="stickerBtn" style="--fb-row:3">📔 Stickers</button>
+  <!-- One group, not four absolutely-placed buttons: a column on a phone
+       (where the panel is a bottom sheet and the right edge is free) and a
+       row on a wide screen (where the panel is docked right and a column of
+       four ran straight down behind it). A hidden button simply leaves the
+       row, so nothing has to re-number itself. -->
+  <div class="fabs" id="fabs">
+    <button class="floatbtn" id="resetCam" aria-label="Recenter" title="Recenter"><span aria-hidden="true">🔄</span><span class="fab-lbl"> Recenter</span></button>
+    <button class="floatbtn" id="settingsBtn" aria-label="Settings" title="Settings"><span aria-hidden="true">⚙️</span><span class="fab-lbl"> Settings</span></button>
+    <button class="floatbtn" id="shopBtn" aria-label="Shop" title="Shop"><span aria-hidden="true">🏠</span><span class="fab-lbl"> Shop</span></button>
+    <button class="floatbtn" id="stickerBtn" aria-label="Stickers" title="Stickers"><span aria-hidden="true">📔</span><span class="fab-lbl"> Stickers</span></button>
+  </div>
   <!-- left edge on purpose: on a tall viewport the panel grows to 80vh and
        would sit on top of anything stacked with the right-hand buttons -->
   <button class="floatbtn fb-left" id="panelToggle" style="--fb-row:0" aria-expanded="true" aria-controls="panel">🗔 Hide panel</button>
