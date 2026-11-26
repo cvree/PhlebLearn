@@ -6,8 +6,7 @@ import { REDUCED } from "./game/gameState.js";
 
 export const FX = {
   get gsap(){ return (!REDUCED && window.gsap) ? window.gsap : null; },
-  get lenis(){ return window.__lenis || null; },
-  hasVanta(){ return !!window.VANTA; }
+  get lenis(){ return window.__lenis || null; }
 };
 
 export function fxFrom(el, vars){ const g=FX.gsap; if(!el) return; if(g) g.from(el, vars); }

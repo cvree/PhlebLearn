@@ -16,11 +16,11 @@ const ALLOWLISTED_WARNINGS = [
   // headless Chromium's software/virtualized GPU driver chatter — an artifact
   // of the CI/sandbox environment's graphics stack, not app behavior.
   /GL Driver Message/,
-  // GSAP, Lenis and Vanta come from a CDN behind `onerror` fallbacks: the app
-  // is designed to run without them, which is the whole point of loading them
-  // that way. On a machine with no outbound network those three requests fail
-  // and the app carries on, so the failure is the designed behaviour rather
-  // than a regression. A REAL breakage still shows up here as a pageerror or
+  // GSAP and Lenis are fetched from a CDN after boot, as decoration (see
+  // src/ui/dynamicEffects.js): the app is designed to run without them. On a
+  // machine with no outbound network those two requests fail and the app
+  // carries on, so the failure is the designed behaviour rather than a
+  // regression. A REAL breakage still shows up here as a pageerror or
   // as the assertion that follows it.
   /Failed to load resource/,
 ];

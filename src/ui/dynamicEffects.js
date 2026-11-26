@@ -1,10 +1,7 @@
-/* Progressive-enhancement wiring for the CDN-loaded GSAP/Lenis/Vanta
-   libraries: click sparks on tap, smooth-scroll on the long overlay cards,
-   and a living Vanta.fog backdrop behind the loading screen. Every one of
+/* Progressive-enhancement wiring for the CDN-loaded GSAP/Lenis libraries:
+   click sparks on tap and smooth-scroll on the long overlay cards. Every one of
    these is optional — the game runs fine with plain CSS animations if a
    CDN is blocked. */
-import * as THREE from "three";
-import { $ } from "../dom.js";
 import { REDUCED } from "../game/gameState.js";
 import { clickSpark } from "./notifications.js";
 
@@ -33,16 +30,35 @@ export function initLenis(){
   });
 }
 
-export function initVanta(){
-  if(REDUCED || !window.VANTA) return;
-  const host=$("loading");
-  if(host && !window.__vantaLoad){
-    try{
-      // Vanta needs its own THREE reference — the static import above resolves
-      // to the same singleton module instance used everywhere else.
-      window.__vantaLoad=window.VANTA.FOG({ el:host, THREE, highlightColor:0xff9cc0, midtoneColor:0x6b5bd2,
-        lowlightColor:0x5aa9f0, baseColor:0xeaf3ff, blurFactor:0.55, speed:1.1, zoom:0.8 });
-    }catch(e){}
-  }
+/* The two decoration libraries, fetched AFTER the room is up.
+
+   They used to be `<script defer>` tags in index.html. Deferred scripts run
+   before the deferred module, so the game itself waited on two third-party
+   CDNs it does not need — and a school network that blocks jsdelivr (common)
+   held the loading screen for however long the connection took to give up.
+   Now nothing stands between the player and the first frame, and offline play
+   simply has no tweens. FX.gsap reads window.gsap on every call, so GSAP
+   arriving a second late just means the animations start a second late.
+
+   Vanta is gone rather than deferred: its only job was a backdrop behind the
+   loading screen, and it could not start until the whole bundle had loaded,
+   by which point boot tore it down ~60ms later. Nobody ever saw it. */
+const OPTIONAL_LIBS = [
+  { src: "https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js", ready: () => !!window.gsap },
+  { src: "https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js", ready: () => !!window.Lenis, then: initLenis },
+];
+
+export function loadOptionalLibs(){
+  if(REDUCED) return;
+  if(typeof navigator !== "undefined" && navigator.onLine === false) return;
+  const go = () => OPTIONAL_LIBS.forEach(lib => {
+    if(lib.ready()){ if(lib.then) lib.then(); return; }
+    const el = document.createElement("script");
+    el.src = lib.src; el.async = true; el.crossOrigin = "anonymous";
+    el.onload = () => { try{ if(lib.then) lib.then(); }catch(_){} };
+    el.onerror = () => el.remove();
+    document.head.appendChild(el);
+  });
+  if("requestIdleCallback" in window) requestIdleCallback(go, { timeout: 2500 });
+  else setTimeout(go, 800);
 }
-export function destroyVantaLoad(){ if(window.__vantaLoad){ try{ window.__vantaLoad.destroy(); }catch(e){} window.__vantaLoad=null; } }

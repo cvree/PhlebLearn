@@ -24,6 +24,7 @@ import { MEASUREMENT_LABELS, CATEGORIES } from "../venipuncture/rubric/policy.js
 import { buildRubricReport } from "../venipuncture/rubric/rubricReport.js";
 import { buildReplay } from "../venipuncture/rubric/replay.js";
 import { renderPracticalReport, renderRubricSummary } from "./reportView.js";
+import { printReport } from "./printReport.js";
 import { awardBadge, difficultyName, addXP, addCoins, chosenChallenges } from "../game/saveSystem.js";
 import { makePatient } from "../game/encounter.js";
 import { scoreEncounter, scoreDetailAnswer, FEEDBACK, fmtDuration } from "../game/scoring.js";
@@ -1401,7 +1402,9 @@ function renderScore(){
      the reference underneath it. */
   const practical = !c.report ? ""
     : playMode()
-      ? `<h3 class="rep-sec rep-title">📋 Practical report</h3>${renderPracticalReport(c.report, c.replay, { progress: c.progressLine })}`
+      ? `<h3 class="rep-sec rep-title">📋 Practical report</h3>
+         <div id="repPrintSrc">${renderPracticalReport(c.report, c.replay, { progress: c.progressLine })}</div>
+         <button type="button" class="btn ghost" id="repPrint">🖨️ Print or save as PDF</button>`
       : `<h3 class="rep-sec rep-title">📋 Rubric</h3>${renderRubricSummary(c.report)}
          ${c.progressLine ? `<div class="rep-policy">${c.progressLine}</div>` : ""}`;
 
@@ -1500,6 +1503,15 @@ function renderScore(){
     };
   }
   $("cont").onclick = ()=>{ sfx("tap"); SHIFT.index++; removePatient(getScene()); nextPatient(); };
+  const pr = $("repPrint");
+  if(pr) pr.onclick = ()=>{
+    sfx("tap");
+    printReport($("repPrintSrc"), {
+      patient: ENC.p && ENC.p.name,
+      procedure: c.report && c.report.procedure && c.report.procedure.label,
+      mode: "Play",
+    });
+  };
 
   playDebrief(debrief);
 }

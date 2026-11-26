@@ -171,6 +171,24 @@ test("a Final Practical ends with a 0–4 score for every rubric category", asyn
   expect(errors).toEqual([]);
 });
 
+test("the report can be printed or saved to hand in, with a line for the learner's name", async ({ page }) => {
+  await reportAtEnd(page, "final");
+  // window.print() would block a headless run; record the call instead.
+  await page.evaluate(() => { window.__printed = 0; window.print = () => { window.__printed++; }; });
+  await page.locator("#repPrint").click();
+  expect(await page.evaluate(() => window.__printed)).toBe(1);
+  const sheet = page.locator("#printSheet");
+  await expect(sheet).toBeAttached();
+  await expect(sheet.locator(".ps-meta")).toContainText("Learner");
+  await expect(sheet.locator(".ps-meta")).toContainText("Build");
+  // the same rubric rows the screen shows, every fold opened, no buttons
+  await expect(sheet.locator(".rep-row .rep-chip")).toHaveCount(ROWS);
+  expect(await sheet.locator("details:not([open])").count()).toBe(0);
+  expect(await sheet.locator("button").count()).toBe(0);
+  // on screen, the sheet itself is never visible
+  await expect(sheet).toBeHidden();
+});
+
 test("the report states pass or fail and says exactly why", async ({ page }) => {
   await reportAtEnd(page, "final");
   const r = await report(page);

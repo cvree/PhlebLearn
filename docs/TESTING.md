@@ -576,6 +576,40 @@ with two buttons on it cannot say for itself, it does not come back, and it
 stays reachable from Settings — is covered in `modes.e2e.spec.js` on the real
 path, with no seam at all.
 
+### The seam also holds back the problem card and the service worker
+
+Under `?e2e=1`, an uncaught error is recorded on `window.__phlebErrors`
+instead of putting up the "Something went wrong" card (`ui/failSafe.js`), and
+the service worker is never registered (`ui/offline.js`). A card over the
+canvas would turn one real bug into hundreds of unrelated pointer failures,
+and a worker could serve a test a build other than the one it was pointed at.
+
+## Readiness tests (`tests/readiness.e2e.spec.js`)
+
+The failure modes no gameplay test reaches, all on the real path with no
+seam: the game boots with every third-party CDN hanging forever; the manifest
+and icons resolve under `/PhlebLearn/`; after one visit the game opens fully
+offline; a browser with no WebGL gets instructions instead of an error; an
+uncaught bug shows one card that owns up to it and "Keep going" leaves the
+game usable; losing the GPU says so and the card clears on restore; and a
+progress backup survives Start over and loads back. Unit-level rules for the
+backup file and the report link are in `tests/backup.spec.js`.
+
+**One trap found writing them.** `vite preview` answers with `Vary: Origin`,
+and Vite marks the built `<script>` and `<link>` tags `crossorigin`, so the
+page's own requests carry an `Origin` header the worker's precache did not.
+A plain `cache.match(request)` then misses every build file, and the offline
+reload gets an unstyled page with no scripts. `public/sw.js` matches with
+`ignoreVary: true`; the offline test is what catches a regression.
+
+## Continuous integration
+
+`.github/workflows/ci.yml` runs on every push and pull request: the unit
+suite, a production build, then `smoke.spec.js` and `readiness.e2e.spec.js`
+against that build. It does not run the full browser suite (hours on a
+GPU-less runner) and it does not deploy. Run `npm run verify` locally before
+merging, as before.
+
 ## The 8 "urgent sequencing bugs" — what was actually wrong
 
 Before extracting `venipuncture/`, the Phase 0 review specifically asked to

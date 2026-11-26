@@ -1354,3 +1354,57 @@ room then took the question away, because it had been asked, leaving the
 LEADING variant as the only way forward. The room was herding the learner into
 the one mistake it exists to warn them about. An ask that did not land what it
 was for stays on offer now, beside its twin, until it does.
+
+## Launch-readiness pass ✅ complete (`claude/stoic-einstein-viaklp`) — v1.0.0
+
+Every phase above is about the draw. This one is about everything that happens
+to a real learner around it: on a school network, on a managed laptop, on an
+iPad that backgrounds the tab, on a library computer that wipes itself every
+night. Nothing in the procedure, the rubric or the scoring changed.
+
+- **Boot waits on nobody.** GSAP, Lenis and Vanta were `<script defer>` tags,
+  and deferred scripts run before the deferred module, so the game sat behind
+  two third-party CDNs it did not need. A filter that blocks jsdelivr held the
+  loading screen until the connection gave up. GSAP and Lenis are now fetched
+  after boot (`ui/dynamicEffects.js`). Vanta is gone: its only job was a
+  backdrop behind the loading screen, and it could not start until the whole
+  bundle had loaded, roughly 60 ms before boot tore it down.
+- **It fails politely** (`ui/failSafe.js`). No WebGL gets instructions
+  ("turn on hardware acceleration…") instead of `Error creating WebGL
+  context` in red. A lost GPU context says what happened and offers a reload
+  if it does not come back. An uncaught exception shows one card per distinct
+  error, at most three a session, saying it is the game's fault, with *Keep
+  going*, *Reload* and a pre-filled *Report it* issue link. Nothing is sent
+  automatically.
+- **Offline and installable.** A web manifest, real PNG icons (iOS ignores
+  SVG and data-URI icons), and a service worker (`public/sw.js`) that is
+  network-first for the page and cache-first for hashed build files, so a
+  deploy can never strand anyone on an old build.
+- **Progress travels as a file** (`game/backup.js`): Save backup, Load
+  backup and Start over, under Settings → Your progress. A hand-edited file
+  cannot set a negative or fractional economy, and a file from a newer format
+  says to update rather than half-loading.
+- **The report can be handed in** (`ui/printReport.js`): print or save as PDF,
+  on a clean sheet with a blank line for the learner's name, folds opened and
+  buttons removed.
+- **The build names itself** (`src/version.js`, stamped by `vite.config.js`):
+  shown in Settings and included in every problem report.
+- **CI** (`.github/workflows/ci.yml`): unit suite, build, smoke and readiness
+  on every push and PR. It does not deploy.
+- **Social card**, `og:image` and `summary_large_image`, so a shared link
+  unfurls as the draw room rather than as a bare URL.
+- **`docs/INSTRUCTORS.md`**: running a class, what the report grades, and how
+  to swap in a programme's own rubric.
+
+Tests: `tests/backup.spec.js` (10 unit) and `tests/readiness.e2e.spec.js`
+(8 browser), plus a print test in `report.e2e.spec.js`. The readiness spec
+found a real bug on the way: `vite preview` sends `Vary: Origin`, and the
+offline reload missed every build file until the worker matched with
+`ignoreVary` (see `docs/TESTING.md`).
+
+### Still open, and not something code can close
+
+- **Licensed 3D models** for the thirteen supply slots (`docs/ASSET_MANIFEST.md`).
+- **A real programme's rubric** in `policy.js`. Its thresholds are still
+  documented defaults.
+- **Real students.** No class has used it yet.

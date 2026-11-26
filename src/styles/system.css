@@ -1,0 +1,54 @@
+/* ================= SYSTEM: problems, progress backup, install ============= */
+
+/* The one problem card (ui/failSafe.js). Above every overlay, below nothing:
+   if it is showing, it is the most important thing on screen. Bottom-centre
+   rather than a full modal, so "Keep going" really does leave the room
+   usable behind it. */
+.problem-card{position:fixed;z-index:200;left:50%;transform:translateX(-50%);
+  bottom:calc(16px + var(--safe-b));width:min(440px,calc(100vw - 32px));
+  background:var(--card);border:2px solid var(--line);border-radius:18px;box-shadow:var(--shadow);
+  padding:14px 16px 12px;color:var(--ink)}
+.problem-card[hidden]{display:none}
+.problem-head{display:flex;align-items:center;gap:8px}
+.problem-head h3{margin:0;font-size:16px;color:var(--plum)}
+.problem-icon{font-size:20px}
+.problem-body{margin:6px 0 4px;font-size:14px;font-weight:700;color:var(--ink-soft);line-height:1.4}
+.problem-actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.problem-actions .btn{width:auto;flex:1 1 auto;min-width:96px;text-align:center;text-decoration:none;
+  padding:10px 12px;font-size:14px}
+/* The same row, reused on the loading screen when the room cannot start. */
+.loading .problem-actions{margin-top:12px;max-width:340px;margin-left:auto;margin-right:auto}
+
+/* Settings → Your progress. */
+.progress-note{font-size:12px;color:var(--ink-soft);font-weight:700;margin:2px 0 6px;line-height:1.4}
+.progress-row{display:flex;gap:6px;flex-wrap:wrap}
+.progress-row .btn{width:auto;flex:1 1 30%;margin-top:4px;padding:9px 8px;font-size:13px}
+.progress-row .btn.danger{background:#fdecef;color:#b23a5b;border:1px solid #f6c9d5;box-shadow:none}
+.settings-card .about{font-size:11.5px;color:var(--ink-soft);font-weight:700;text-align:center;margin-top:8px;line-height:1.5}
+.settings-card .about a{color:var(--plum)}
+
+/* Shown only when the browser has offered to install (ui/offline.js). */
+#installBtn[hidden]{display:none}
+
+/* No JavaScript at all: say so plainly instead of a loading screen forever. */
+.noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;
+  background:linear-gradient(160deg,#eaf3ff,#fdf2f8);font:700 16px/1.5 system-ui,sans-serif;color:#3a2f55;z-index:999}
+
+/* The printable practical report (ui/printReport.js). Invisible on screen;
+   on paper it is the only thing there. */
+#printSheet{display:none}
+@media print{
+  body.printing #app, body.printing .problem-card{display:none !important}
+  body.printing #printSheet{display:block;color:#000;font:12px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+  html, body.printing{height:auto;overflow:visible;background:#fff}
+  #printSheet .ps-brand{font-size:18px;font-weight:900;margin-bottom:6px}
+  #printSheet .ps-meta{width:100%;border-collapse:collapse;margin-bottom:12px}
+  #printSheet .ps-meta th, #printSheet .ps-meta td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
+  #printSheet .ps-meta th{background:#f2f2f2;width:16%;white-space:nowrap}
+  #printSheet .ps-blank{min-width:180px}
+  #printSheet .rep-sec{font-weight:900;margin:12px 0 4px;border-bottom:1px solid #999;break-after:avoid}
+  #printSheet details, #printSheet li, #printSheet tr{break-inside:avoid}
+  #printSheet summary{font-weight:800;list-style:none}
+  #printSheet .ps-foot{margin-top:16px;font-size:10px;color:#444;border-top:1px solid #999;padding-top:6px}
+  #printSheet *{animation:none !important;transition:none !important;box-shadow:none !important}
+}

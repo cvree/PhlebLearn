@@ -1,4 +1,13 @@
 import { defineConfig } from "vite";
+import { readFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+
+// The build names itself (src/version.js), so a learner's "Report a problem"
+// link says which build they were on. The commit is best-effort: a tarball
+// build with no .git simply leaves it out.
+const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8"));
+let commit = "";
+try{ commit = execSync("git rev-parse --short HEAD", { stdio: ["ignore", "pipe", "ignore"] }).toString().trim(); }catch(_){}
 
 // GitHub Pages serves this repo from https://cvree.github.io/PhlebLearn/ (a project
 // page, not a user/org root page), so every built asset URL must be prefixed with
@@ -12,6 +21,10 @@ import { defineConfig } from "vite";
 // "dev" script instead, so this file only needs one unconditional value.
 export default defineConfig({
   base: "/PhlebLearn/",
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_COMMIT__: JSON.stringify(commit),
+  },
   build: {
     outDir: "dist",
     assetsDir: "assets/build",

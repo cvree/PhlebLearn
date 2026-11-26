@@ -72,13 +72,41 @@ at the root of `gh-pages` while `main` keeps source only. The workflow:
    # replace the tracked files at the worktree root with dist/*, keep .nojekyll
    ```
 
-   (A GitHub Actions workflow doing this on push to `main` would be an
-   improvement, but a prior commit on this repo explicitly removed an
-   Actions-based Pages deploy in favour of the simpler legacy static build;
-   re-litigating that is out of scope for a gameplay branch.)
+   (`.github/workflows/ci.yml` now tests every push, but it deliberately
+   does not deploy: a prior commit removed an Actions-based Pages deploy in
+   favour of this branch-based one, and publishing stays a manual step.)
 4. Push `gh-pages`.
 5. Poll `gh api repos/cvree/PhlebLearn/pages/builds/latest` until
    `status: "built"`.
 6. Load `https://cvree.github.io/PhlebLearn/` in a real browser and confirm
    it works (console clean, canvas renders, Clock In screen appears) — a
    200 response is not sufficient proof, per the base-path pitfall above.
+
+## The service worker (offline play and install)
+
+`public/sw.js` is copied verbatim to `dist/sw.js` and registered by
+`src/ui/offline.js` in production builds only, never under `?e2e=1`. It is
+written so that **a deploy can never strand a player on an old build**:
+
+- The page itself is fetched **network-first**, so anyone online always gets
+  the `index.html` that was just published.
+- Hashed files under `assets/build/` are **cache-first**; their names change
+  whenever their content does.
+- On install the worker precaches `index.html` and every build file it names,
+  and after each fresh `index.html` it drops build files the new page no
+  longer references.
+
+You do not need to change anything in `sw.js` for an ordinary deploy. Bump
+`CACHE` (`tiny-vials-v1` → `-v2`) only if you change the worker's caching
+rules themselves; the old cache is deleted on activation.
+
+After publishing, the step-6 check above should include a second load: an
+open tab picks up the new build on its next navigation.
+
+## Social card and icons
+
+`public/assets/social-card.png` (1200×630, the `og:image`) and the PNG icons
+in `public/assets/icons/` are committed files. The `og:image` URL in
+`index.html` is absolute (`https://cvree.github.io/PhlebLearn/…`), as link
+unfurlers require; update it if the site ever moves.
+

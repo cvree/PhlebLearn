@@ -4,7 +4,10 @@
    for the full module-boundary rationale. */
 import { $ } from "../dom.js";
 import { UPGRADES, STICKER_MILESTONES, STICKER_COINS } from "../config.js";
-import { SS, DARK, REDUCED, setReduced, saveSS } from "../game/gameState.js";
+import { SS, DARK, REDUCED, setReduced, saveSS, defaultSS } from "../game/gameState.js";
+import { KEY } from "../config.js";
+import { makeBackup, backupFileName, readBackup, describeSave } from "../game/backup.js";
+import { APP_BUILD, reportUrl } from "../version.js";
 import { sfx } from "../audio/audioManager.js";
 import { musicOn, toggleMusic, setMusicVol, musicVolNow, updateMusicBtn } from "../audio/audioManager.js";
 import { toast } from "./notifications.js";
@@ -101,6 +104,60 @@ export function closeSettings(){ const o=$("settings"); if(o){ o.classList.remov
 export function toggleSettings(){ const o=$("settings"); if(!o)return; o.classList.contains("show")?closeSettings():openSettings(); }
 export function toggleMusicAndSync(){ toggleMusic(); syncSettingsLabels(); }
 export function toggleThemeAndSync(){ toggleTheme(); syncSettingsLabels(); }
+
+/* =========================================================================
+   YOUR PROGRESS — backup, restore, start over.
+
+   The save is one localStorage key, which a shared school computer wipes
+   overnight. A learner can carry it as a file instead (game/backup.js holds
+   the rules). Loading and resetting both RELOAD the page rather than patching
+   the live state: the room's upgrades, the clock-in screen, the rank chip and
+   the daily patient are all built from the save at boot, and a reload is the
+   one way to be certain every one of them sees the new save.
+   ========================================================================= */
+export function wireProgressControls(){
+  const exp = $("exportSave"), imp = $("importSave"), file = $("importFile"), reset = $("resetSave");
+  if(exp) exp.onclick = ()=>{
+    sfx("tap");
+    try{
+      const blob = new Blob([makeBackup(SS, { version: APP_BUILD })], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = backupFileName();
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
+      toast("💾 Backup saved — keep the file somewhere you can find it.");
+    }catch(e){ toast("Couldn't save a backup in this browser."); }
+  };
+  if(imp && file){
+    imp.onclick = ()=>{ sfx("tap"); file.value = ""; file.click(); };
+    file.onchange = ()=>{
+      const f = file.files && file.files[0];
+      if(!f) return;
+      const r = new FileReader();
+      r.onload = ()=>{
+        let save;
+        try{ save = readBackup(r.result, defaultSS); }
+        catch(e){ toast("⚠️ " + e.message); return; }
+        const ok = confirm(`Load this backup?\n\n${describeSave(save)}\n\nIt replaces the progress in this browser (${describeSave(SS)}). A patient in the chair will start over.`);
+        if(!ok) return;
+        try{ localStorage.setItem(KEY, JSON.stringify(save)); }
+        catch(e){ toast("This browser won't let the game save (private browsing?)."); return; }
+        location.reload();
+      };
+      r.onerror = ()=>toast("⚠️ That file couldn't be read.");
+      r.readAsText(f);
+    };
+  }
+  if(reset) reset.onclick = ()=>{
+    sfx("tap");
+    if(!confirm("Start over from nothing?\n\nThis deletes your XP, coins, rank, stars, stickers and room upgrades in this browser. Save a backup first if you might want them back.")) return;
+    try{ localStorage.removeItem(KEY); }catch(_){}
+    location.reload();
+  };
+  const tag = $("buildTag"); if(tag) tag.textContent = "v" + APP_BUILD;
+  const rep = $("reportLink"); if(rep) rep.href = reportUrl({ title: "Feedback", where: "settings" });
+}
 
 /* =========================================================================
    HOW THIS WORKS — the one thing a first-time player was never told.

@@ -5,7 +5,8 @@ check who they are, prepare your work area, find a vein by feel, clean it,
 build the needle, take the blood, and get the specimens to the laboratory
 intact — with a body under your hands that can go wrong while you do it.
 
-**Play it:** https://cvree.github.io/PhlebLearn/
+**Play it:** https://cvree.github.io/PhlebLearn/ · **Teaching with it?**
+Read [`docs/INSTRUCTORS.md`](docs/INSTRUCTORS.md).
 
 It is a game, and it is also a practical. Everything it grades is something
 you physically did, measured in real units: the angle you entered at, the
@@ -139,6 +140,24 @@ confirm them), a warming pack (flat veins fill better), and paediatric tubes
 so does the difficulty — and difficulty here is *anatomy*: veins that roll,
 veins that sit deeper, veins narrow enough to collapse.
 
+## Ready for a classroom
+
+- **Works offline and installs.** After one visit it starts with no
+  connection. On iPad: *Share → Add to Home Screen*. Chrome and Edge offer
+  *Install*, and so does Settings.
+- **No network dependencies.** Nothing the game needs comes from a
+  third-party CDN, so a school filter that blocks one changes nothing.
+- **Progress travels as a file.** *Settings → Your progress* saves a backup,
+  loads it on another device or after a shared computer wipes itself, or
+  starts over.
+- **The report can be handed in.** Play's practical report prints, or saves
+  as a PDF, on a clean sheet with a line for the learner's name.
+- **It fails politely.** No WebGL, a GPU taken back by the OS, or a bug: each
+  gets a plain-language card with a way forward and a pre-filled
+  *Report a problem* link. Nothing is ever sent automatically.
+- **Private by construction.** No accounts and no analytics. Progress lives
+  in the browser and nowhere else.
+
 ## Running it
 
 ```bash
@@ -147,7 +166,7 @@ npm run dev        # http://localhost:5173/
 npm run build      # → dist/
 npm run preview    # serves the production build
 
-npm test           # 840+ unit tests, no browser needed
+npm test           # 850+ unit tests, no browser needed
 npm run test:e2e   # Playwright, against the production build
 npm run verify     # all three, in order — run before merging
 ```
@@ -172,7 +191,13 @@ src/
   main.js                             composition root
 ```
 
+Every push and pull request runs the unit suite, a production build and the
+smoke and readiness browser checks in GitHub Actions (`.github/workflows/ci.yml`).
+
 Deeper reading, in order of usefulness:
+
+- [`docs/INSTRUCTORS.md`](docs/INSTRUCTORS.md) — running a class with it, what
+  the report grades, and swapping in your programme's rubric
 
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — the module layering and why
   it is shaped that way

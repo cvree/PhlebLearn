@@ -1,0 +1,68 @@
+name: CI
+
+# Checks every push and pull request. It does NOT deploy: Pages is published
+# from the gh-pages branch by hand (docs/DEPLOYMENT.md), and that stays a
+# deliberate step. What this adds is that nothing reaches main without the
+# unit suite, a clean production build, and the browser checks that guard a
+# first-time player's path (smoke + readiness) having passed on a machine
+# that is not the author's.
+#
+# The full browser suite (npm run test:e2e, ~270 tests) is not run here: on
+# a GPU-less runner the scene renders at a few frames a second and the suite
+# takes hours. Run `npm run verify` locally before merging, as before.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-and-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          # npm test uses --experimental-test-module-mocks (Node 22.3+)
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist
+          retention-days: 7
+
+  browser-checks:
+    needs: unit-and-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - name: Smoke and readiness (against the production build)
+        run: npx playwright test tests/smoke.spec.js tests/readiness.e2e.spec.js --trace off
+        env:
+          CI: "1"
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: test-results
+          retention-days: 7

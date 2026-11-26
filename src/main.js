@@ -57,10 +57,13 @@ import {
   openSettings, closeSettings, toggleSettings, toggleReduced, toggleThemeAndSync, toggleMusicAndSync,
   toggleHandedness, toggleAssistedSnapping, toggleButtonControls,
   renderUpgradeShop, closeUpgradeShop, openStickerBook, closeStickerBook, stickerBookOpen,
-  openHelp, closeHelp, helpOpen, maybeOpenHelp
+  openHelp, closeHelp, helpOpen, maybeOpenHelp,
+  wireProgressControls,
 } from "./ui/settings.js";
 import { go, syncTop } from "./ui/panels.js";
-import { initReactBits, initLenis, initVanta, destroyVantaLoad } from "./ui/dynamicEffects.js";
+import { initReactBits, loadOptionalLibs } from "./ui/dynamicEffects.js";
+import { installCrashGuard, installContextGuard, showBootFailure } from "./ui/failSafe.js";
+import { registerServiceWorker, wireInstallButton } from "./ui/offline.js";
 
 let scene, camera;
 const DOT_LINES=["Dot: You've got this! 🩷","Dot: Tubes are ready when you are 🧪","Dot: Breathe — you're doing great ✨","Dot: I believe in you! 🌟","Dot: Order of draw? Easy for you 😎","Dot: Let's make it a cozy shift 🩷"];
@@ -73,6 +76,7 @@ function startThree(){
   const renderer = createRenderer();
   const canvasEl = renderer.domElement;
   document.getElementById("app").insertBefore(canvasEl, document.getElementById("app").firstChild);
+  installContextGuard(canvasEl);
   createLighting(scene);
 
   buildRoom();
@@ -174,6 +178,7 @@ function setupInput(canvasEl){
   const hs=document.getElementById("openHelpSettings"); if(hs) hs.onclick=()=>{ sfx("tap"); closeSettings(); openHelp(); };
   const ss=document.getElementById("openShopSettings"); if(ss) ss.onclick=()=>{ sfx("tap"); closeSettings(); renderUpgradeShop(); };
   const sc=document.getElementById("setClose"); if(sc) sc.onclick=()=>{ sfx("tap"); closeSettings(); };
+  wireProgressControls();
   const ov=document.getElementById("settings"); if(ov) ov.addEventListener("click",e=>{ if(e.target===ov) closeSettings(); });
   const shopOv=document.getElementById("shopOverlay"); if(shopOv) shopOv.addEventListener("click",e=>{ if(e.target===shopOv) closeUpgradeShop(); });
   const stickOv=document.getElementById("stickerOverlay"); if(stickOv) stickOv.addEventListener("click",e=>{ if(e.target===stickOv) closeStickerBook(); });
@@ -382,17 +387,17 @@ function boot(){
   // nobody. Idempotent, so it is safe on an already-migrated save.
   try{ migrateSave(SS); saveSS(); }catch(e){ console.warn("save migration skipped", e); }
   try{ startThree(); }
-  catch(e){ const m=document.getElementById("loadingMsg"); if(m) m.innerHTML='<span class="err">3D failed to start: '+(e.message||e)+'</span>'; return; }
+  catch(e){ console.error(e); showBootFailure(e); return; }
   dismissLoading();
   try{ if(!localStorage.getItem("phleb_shift_3d_v1") && prefersReduced()) SS.reduceMotion=true; }catch(e){}
   applyReducedFlag();
   syncTop();
   try{ initReactBits(); }catch(e){}
-  try{ initLenis(); }catch(e){}
-  try{ destroyVantaLoad(); }catch(e){}
+  try{ loadOptionalLibs(); }catch(e){}
   armAudioUnlock();
   const e2e = installTestSeam();
   go("idle");
+  if(!e2e){ try{ registerServiceWorker(); }catch(e){} }
   /* After go("idle"), not before: it opens over the clock-in screen it is
      explaining, rather than over a loading screen. Once per save.
 
@@ -1622,7 +1627,13 @@ function applyReducedFlag(){
   if(document.body) document.body.dataset.reduced=REDUCED?"on":"off";
 }
 
-try{ initVanta(); }catch(e){}
+/* At module load: the browser's install offer can arrive before boot. */
+wireInstallButton();
+/* Before boot, so a throw inside boot itself is caught and explained. */
+installCrashGuard({
+  e2e: (()=>{ try{ return new URLSearchParams(location.search).get("e2e")==="1"; }catch(_){ return false; } })(),
+  where: ()=>state,
+});
 function scheduleBoot(){ setTimeout(boot,60); }
 if(document.readyState==="complete") scheduleBoot();
 else addEventListener("load",scheduleBoot);
