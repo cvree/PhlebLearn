@@ -39,7 +39,11 @@ async function boot(page){
  * arrives — and the grab silently misses. See tests/benchHelpers.js.
  */
 async function openStep(page, step, tubes, mode){
-  await page.evaluate(a => window.__phlebTest.gotoProcedureStep(a[0], a[1], a[2]),
+  /* Pinned to the straight-needle draw. Unpinned, roughly one random patient
+     in a few is indicated for the butterfly hand draw, which is controls-only
+     at the tourniquet — no strap to grab — and the stroke test failed on
+     exactly those patients. See docs/HANDOFF.md §3. */
+  await page.evaluate(a => window.__phlebTest.gotoProcedureStep(a[0], a[1], a[2], "straight-antecubital"),
     [step, tubes || ["lightblue"], mode || "learn"]);
   if(step === "tourniquet"){
     // The strap's loose layout is computed on the runtime's first frame, and
@@ -58,7 +62,7 @@ async function openStep(page, step, tubes, mode){
 
 test("one encounter builds ONE bench, however many steps it passes through", async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => window.__phlebTest.gotoProcedureStep("tourniquet", ["lightblue", "lavender"], "learn"));
+  await page.evaluate(() => window.__phlebTest.gotoProcedureStep("tourniquet", ["lightblue", "lavender"], "learn", "straight-antecubital"));
   await page.waitForTimeout(900);
 
   const first = await page.evaluate(() => window.__phlebTest.benchStats());
@@ -100,7 +104,7 @@ test("the band stays tied: the strap survives every mode after it", async ({ pag
 
 test("no score of any kind is shown between the patient sitting down and the debrief", async ({ page }) => {
   await boot(page);
-  await page.evaluate(() => window.__phlebTest.gotoProcedureStep("tourniquet", ["lightblue", "lavender"], "learn"));
+  await page.evaluate(() => window.__phlebTest.gotoProcedureStep("tourniquet", ["lightblue", "lavender"], "learn", "straight-antecubital"));
   await page.waitForTimeout(900);
   for(const step of MODES){
     await page.evaluate(s => window.__phlebTest.jumpToStep(s), step);
