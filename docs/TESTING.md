@@ -820,6 +820,23 @@ the stick, not to a test fix.
 The other eight tests in the file (the anchor, the bevel, the controls path)
 pass.
 
+### Five more that fail identically before the launch-readiness pass (open)
+
+The launch-readiness pass ran the whole browser suite on its build and
+re-ran every failure on a worktree at the commit before it. All of these
+fail there too, so none is a regression. None has been explained yet:
+
+- `butterfly.e2e.spec.js:281`: the hand draw's report says
+  `device: "straight"` (failed 2 of 2 on the old build)
+- `inversion.e2e.spec.js:195`: swinging it fast haemolyses the specimen
+- `inversion.e2e.spec.js:384`: finishing a section pays out there and then
+- `postdraw.e2e.spec.js:211`: bending the arm up stops the clot progressing
+- `postdraw.e2e.spec.js:236`: the dressing is dragged onto the site
+
+Per the lesson above, treat each as real until something explains it. The
+first one in particular reads like a product bug: a report naming the wrong
+device.
+
 ### The measurement, taken properly
 
 The fun pass needed to know which of its failures were its own, so it took the
