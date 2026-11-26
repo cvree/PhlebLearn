@@ -788,6 +788,38 @@ before believing it.
 failed two tests, a run of this build failed one, and they were not the same
 tests. Re-run it before believing any single result.
 
+### `insert.e2e.spec.js`: eight approach tests never break the skin (open)
+
+Found during the launch-readiness pass, **identical on the commit before it**
+(8 failed / 8 passed on both, run alone), so this is not a regression. It is
+not environmental either. It has been explained, and the explanation is in
+the harness.
+
+`approachDrag()` carries the needle to 3 mm below the skin ("3mm overshoot
+past the skin"). Since `b9f11d7` the runtime breaks the skin only after the
+hand has pushed `BREAK_STRETCH` = **7.2 mm** past `CONTACT_HEIGHT` (2 mm above
+the skin). A 3 mm overshoot is 5 mm of push, so the skin loads, creaks, and
+never gives: `entryX` stays null, and every test that needs a puncture fails
+on its first assertion. Probed directly with the same seam and gestures:
+
+| overshoot | entry | angle | in vein |
+|---|---|---|---|
+| 3 mm | none | — | — |
+| 6 mm | none | — | — |
+| 9 mm | yes | 33.2° | no |
+
+Making the overshoot deeper is not the fix. It steepens the carry out of the
+15–30° window and past the vein. The real question is a design one: should a
+natural ~22° carry (what the comment on `READY_DISTAL`/`READY_HEIGHT` promises is "the obvious way to play it")
+need 7.2 mm of push after contact? A human keeps pushing until the skin gives,
+so the game is playable, but the entry then lands well past the mark. Either
+the helper continues along the same line until the skin gives, or
+`BREAK_STRETCH` is retuned. That choice belongs to whoever owns the feel of
+the stick, not to a test fix.
+
+The other eight tests in the file (the anchor, the bevel, the controls path)
+pass.
+
 ### The measurement, taken properly
 
 The fun pass needed to know which of its failures were its own, so it took the
