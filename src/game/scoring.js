@@ -2,7 +2,7 @@
    this module only decides pass/fail per category and the resulting payout. */
 import { TUBES, TESTS, HANDLING, CARD_LINKS } from "../config.js";
 import { arraysEqual } from "../utils.js";
-import { ENC, SHIFT } from "./gameState.js";
+import { ENC, SHIFT, SS } from "./gameState.js";
 import { normaliseStudy, focusOn } from "../study/schedule.js";
 import { addXP, addCoins, bumpMastery, awardBadge, coinPayout, difficultyName } from "./saveSystem.js";
 import { upgradeBonusForEncounter, recordStickers } from "./progression.js";

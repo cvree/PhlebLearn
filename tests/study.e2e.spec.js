@@ -2,7 +2,7 @@
    What the schedule does with an answer is tested in study.spec.js; this is
    whether a person can get in, answer, be told why, and get out again. */
 import { test, expect } from "@playwright/test";
-import { dismissHelp } from "./benchHelpers.js";
+import { dismissHelp, chooseRoute } from "./benchHelpers.js";
 import { CARDS } from "../src/study/cards.js";
 
 const rightAnswer = q => CARDS.find(c => c.q === q).options[0];
@@ -92,4 +92,24 @@ test("Study fits a phone without sideways scrolling", async ({ page }) => {
     const over = await page.locator("#studyCard").evaluate(el => el.scrollWidth - el.clientWidth);
     expect(over, act).toBeLessThanOrEqual(1);
   }
+});
+
+test("a draw that went badly reaches its debrief and sets what Study asks first", async ({ page }) => {
+  const errors = [];
+  page.on("pageerror", e => errors.push(e.message));
+  await page.goto("/?e2e=1");
+  await page.waitForFunction(() => !!window.__phlebTest);
+  await page.evaluate(() => window.__phlebTest.gotoProcedureStep("insert", ["lightblue"], "final", "straight-antecubital"));
+  await page.evaluate(() => window.__phlebTest.finishDraw());
+  await page.locator("#lblMatch").click();
+  await chooseRoute(page);
+  await page.locator("#print").click();
+  // this patient may have something to ask first
+  const reply = page.locator("#opts .opt").first();
+  await expect(page.locator(".debrief").or(reply).first()).toBeVisible();
+  if(await reply.isVisible()){ await reply.click(); await page.locator("#exDone").click(); }
+  await expect(page.locator(".debrief")).toBeVisible();
+  const focus = await page.evaluate(() => JSON.parse(localStorage.getItem("phleb_shift_3d_v1")).study.focus);
+  expect(focus.length).toBeGreaterThan(0);
+  expect(errors).toEqual([]);
 });
