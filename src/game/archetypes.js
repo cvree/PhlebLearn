@@ -50,6 +50,7 @@ export const ARCHETYPES = [
   },
   {
     id: "fragile",
+    ageCat: "Older adult",
     label: "Elderly, fragile veins",
     blurb: "Visible, but they roll and they blow.",
     physical: "Lower angle, lighter anchor, smaller tubes. The vein moves when you press it and tears if you go in steep.",
@@ -95,6 +96,7 @@ export const ARCHETYPES = [
   },
   {
     id: "paediatric",
+    ageCat: "Child",
     label: "Paediatric",
     blurb: "Small everything.",
     physical: "Butterfly, paediatric tubes, and no margin at all on the angle.",
@@ -169,13 +171,16 @@ export function archetypeFor(id){ return BY_ID[id] || null; }
  * anxious patients and a hard shift meets fistulas and hard sticks. The
  * `avoid` argument keeps the same archetype from coming up twice running,
  * because two identical-feeling patients in a row is exactly the problem this
- * whole file exists to fix.
+ * whole file exists to fix. Given an `ageCat`, an archetype that belongs to
+ * another age is left out: a 71-year-old does not have a mum who promised them
+ * a sticker.
  */
-export function pickArchetype(difficulty, avoid, rng){
+export function pickArchetype(difficulty, avoid, rng, ageCat){
   const rand = rng || Math.random;
   const d = difficulty == null ? 0 : difficulty;
-  let pool = ARCHETYPES.filter(a => a.minDifficulty <= d && a.id !== avoid);
-  if(!pool.length) pool = ARCHETYPES.filter(a => a.minDifficulty <= d);
+  const fits = a => a.minDifficulty <= d && (!ageCat || !a.ageCat || a.ageCat === ageCat);
+  let pool = ARCHETYPES.filter(a => fits(a) && a.id !== avoid);
+  if(!pool.length) pool = ARCHETYPES.filter(fits);
   if(!pool.length) pool = [BY_ID.textbook];
   const total = pool.reduce((sum, a) => sum + a.weight, 0);
   let r = rand()*total;
@@ -198,7 +203,8 @@ export function applyArchetype(patient, archetype){
   patient.archetype = archetype.id;
   patient.archetypeLabel = archetype.label;
   patient.archetypePhysical = archetype.physical;
-  patient.voice = archetype.voice;
+  // a child is a child whatever their veins are like
+  patient.voice = patient.ageCat === "Child" ? "child" : archetype.voice;
   patient.archetypeLines = archetype.lines;
 
   // The site scenario is the existing carrier for "this arm is harder", so the

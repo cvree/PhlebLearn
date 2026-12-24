@@ -102,7 +102,8 @@ export function cancelCamTween(){ camTween=null; }
 export function faceThePatient(instant){
   if(!orbit) return;
   const spec=currentRoomSpec();
-  const to={r:Math.min(4.5,spec.camMax),phi:1.22,theta:0.82};
+  // a phone shows a narrow slice, so stand a little further back
+  const to={r:Math.min(innerWidth<innerHeight?6:4.5,spec.camMax),phi:1.22,theta:0.82};
   if(instant){ orbit.radius=to.r; orbit.phi=to.phi; orbit.theta=to.theta; updateCamera(); return; }
   tweenCamera(to.r,to.phi,1.1,to.theta);
 }

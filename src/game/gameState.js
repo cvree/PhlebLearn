@@ -23,7 +23,9 @@ export function defaultSS(){
     // per-mode progress: Learn, Practice and Final Practical are tracked
     // separately, because a best set with the coach talking is not the same
     // achievement as one set in silence. See game/modeProgress.js.
-    modeProgress:{}};
+    modeProgress:{},
+    // the question bank's spaced-repetition record. See study/schedule.js.
+    study:{}};
 }
 function loadSS(){
   try{ const r=localStorage.getItem(KEY); if(r) return Object.assign(defaultSS(),JSON.parse(r)); }catch(e){}

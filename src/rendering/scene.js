@@ -6,8 +6,8 @@ let scene=null;
 
 export function createScene(){
   scene=new THREE.Scene();
-  scene.background=new THREE.Color(0xb9c4e8);   // calm dusk lavender-blue, not white
-  scene.fog=new THREE.Fog(0xb9c4e8,12,28);
+  scene.background=new THREE.Color(0xdfe6f5);
+  scene.fog=new THREE.Fog(0xdfe6f5,14,34);
   return scene;
 }
 export function getScene(){ return scene; }

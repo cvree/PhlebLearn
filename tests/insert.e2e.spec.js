@@ -92,19 +92,23 @@ async function anchorDrag(page, offsetMm, pullMm){
   await dragLimb(page, [downX, a.theta0, r + 0.0012], [upX, a.theta0, (await radiusAt(page, upX)) + 0.0012], 18);
 }
 
+/** Far enough past the skin to push through the vein wall as well, in metres. */
+const TO_FLASH = 0.012;
+
 /**
- * Carries the needle from the ready pose to a chosen horizontal target,
- * overshooting the skin by a few millimetres so contact reliably triggers
- * regardless of the small approximation error a long straight drag picks up
- * against the runtime's fixed local basis.
+ * Aims the needle at a point on the skin and keeps going along the same
+ * straight line, the way a hand does, until the skin has given. The skin
+ * absorbs the first few millimetres of push (BREAK_STRETCH in the runtime),
+ * so a carry that stops where it was aimed never goes in.
  */
-async function approachDrag(page, targetX, steps){
+async function approachDrag(page, targetX, steps, past = 0.006){
   const a = await anchors(page);
   const readyX = a.markX - a.readyDistal;
   const rReady = await radiusAt(page, readyX);
   const rTarget = await radiusAt(page, targetX);
+  const k = 1 + past/a.readyHeight;
   const from = [readyX, a.theta0, rReady + a.readyHeight];
-  const to = [targetX, a.theta0, rTarget - 0.003];   // 3mm overshoot past the skin
+  const to = [readyX + (targetX - readyX)*k, a.theta0, rTarget - past];
   await dragLimb(page, from, to, steps || 30);
 }
 
@@ -171,7 +175,7 @@ test("a natural straight carry from the ready pose to the mark lands in the idea
   await anchorDrag(page, 30, 16);
 
   const a = await anchors(page);
-  await approachDrag(page, a.markX);
+  await approachDrag(page, a.markX, 40, TO_FLASH);
 
   const snap = await snapshot(page);
   expect(snap.entryX).not.toBeNull();
@@ -238,8 +242,8 @@ test("advancing too far goes through the vein", async ({ page })=>{
   await approachDrag(page, a.markX);
 
   // keep advancing well past the vessel's far wall
-  const r = await radiusAt(page, a.markX + 0.020);
-  await dragLimb(page, [a.markX, a.theta0, r - 0.010], [a.markX + 0.020, a.theta0, r - 0.010], 20);
+  const r = await radiusAt(page, a.markX + 0.045);
+  await dragLimb(page, [a.markX, a.theta0, r - 0.010], [a.markX + 0.045, a.theta0, r - 0.010], 30);
 
   const snap = await snapshot(page);
   expect(snap.through).toBe(true);
@@ -260,14 +264,14 @@ test("backing all the way out clears the entry, and a fresh line lands the flash
   const stuck = await snapshot(page);
   expect(stuck.entryX).not.toBeNull();
   const readyR = await radiusAt(page, a.markX - a.readyDistal);
-  await dragLimb(page, [steepX, a.theta0, r0 - 0.004], [steepX, a.theta0, readyR + 0.020], 20);
+  await dragLimb(page, [steepX, a.theta0, r0 - 0.004], [steepX - 0.030, a.theta0, readyR + 0.020], 20);
 
   const pulled = await snapshot(page);
   expect(pulled.entryX).toBeNull();
   expect(pulled.reapproaches).toBeGreaterThan(0);
 
   // now go again, cleanly
-  await approachDrag(page, a.markX);
+  await approachDrag(page, a.markX, 40, TO_FLASH);
   const clean = await snapshot(page);
   expect(clean.ready).toBe(true);
   expect(errors).toEqual([]);
@@ -294,7 +298,7 @@ test("a bevel left down from uncap blocks an otherwise clean stick", async ({ pa
   await page.evaluate(()=>window.__phlebTest.setNeedleBevelDeg(170));
   await anchorDrag(page, 30, 16);
   const a = await anchors(page);
-  await approachDrag(page, a.markX);
+  await approachDrag(page, a.markX, 40, TO_FLASH);
 
   const snap = await snapshot(page);
   expect(snap.inVein).toBe(true);

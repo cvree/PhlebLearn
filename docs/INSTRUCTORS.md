@@ -36,6 +36,19 @@ learner did, and the lab accepts or rejects each tube with a stated reason.
 A sensible first session is one Learn round, followed by Play once learners can finish a Learn draw without the coach
 stopping them.
 
+## Study: the written questions
+
+Study is open to every learner from the clock-in screen, in any order with
+the draws. It has 99 multiple-choice questions in ten topics with an
+explanation for each, an order of draw drill, a tube guide, and a timed
+30-question practice exam. Missed questions return in the next set; a
+question counts as learned after a right answer on two different days.
+
+The questions follow common US practice (CLSI order of draw). **They have not
+been reviewed by a clinical educator. Read them against your own program
+before you assign them.** They live in `src/study/cards.js`, one short entry
+each: `q`, `options` (the right answer first; the app shuffles them) and `why`.
+
 ## The practical report (Play)
 
 Seven rubric rows, each scored 0–4:

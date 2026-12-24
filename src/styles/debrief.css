@@ -70,8 +70,8 @@
 }
 .db-metric dt{ font-size:.7rem; text-transform:uppercase; letter-spacing:.08em; opacity:.6; }
 .db-metric dd{ margin:0; font-size:1.02rem; font-weight:700; font-variant-numeric:tabular-nums; }
-.db-metric.off dd{ color:var(--bad, #b4483f); }
-.db-metric.ok dd{ color:var(--good, #3f8f6d); }
+.db-metric.off dd{ color:var(--bad, var(--bad-ink)); }
+.db-metric.ok dd{ color:var(--good, var(--good-ink)); }
 
 /* One line, not a list. A learner given seven corrections fixes none. */
 .db-fix{
@@ -105,8 +105,8 @@
   padding:6px 16px; border-radius:14px;
   background:var(--card, rgba(255,255,255,.6));
 }
-.db-xp{ color:var(--accent, #6c4ad6); }
-.db-coins{ color:#b8860b; }
+.db-xp{ color:var(--accent, var(--plum)); }
+.db-coins{ color:var(--warn-ink); }
 .db-streak{ font-size:1rem !important; align-self:center; opacity:.85; }
 .db-notes{ list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:4px;
   font-size:.9rem; opacity:.8; text-align:center; }
@@ -204,7 +204,7 @@
 
 /* --- and what they came to, in act four of the debrief ------------------ */
 .db-chal-mult{
-  font-weight:800; color:var(--accent, #6c4ad6);
+  font-weight:800; color:var(--accent, var(--plum));
 }
 .db-challenges{ list-style:none; margin:8px 0 0; padding:0; font-size:.86rem; }
 .db-challenges li{ margin:2px 0; }
@@ -214,6 +214,6 @@
    follows is what was actually collected, not what was ordered — see
    ui/panels.js's renderScore. */
 .db-halt{border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;
-  padding:9px 11px;margin:0 0 10px;background:#fffaf0;font-size:12.5px;font-weight:700;
+  padding:9px 11px;margin:0 0 10px;background:var(--warn-bg);font-size:12.5px;font-weight:700;
   line-height:1.45;color:var(--ink-soft)}
 .db-halt b{color:var(--ink)}

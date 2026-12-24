@@ -338,6 +338,8 @@ export function ensureArmSession(c){
        Passing the style where a colour was wanted made three.js fall back to
        black and log "Unknown color ponytail" on every patient. */
     hair: a.hairColor,
+    // the whole look, so the head at the bench wears what it wore in the room
+    look: a.hair ? a : null,
     build: a.width || 1,
     armSide: chosen.side,
     /* Which side of the bench the operator works from. This is the ONLY place

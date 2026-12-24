@@ -23,7 +23,7 @@
 .progress-note{font-size:12px;color:var(--ink-soft);font-weight:700;margin:2px 0 6px;line-height:1.4}
 .progress-row{display:flex;gap:6px;flex-wrap:wrap}
 .progress-row .btn{width:auto;flex:1 1 30%;margin-top:4px;padding:9px 8px;font-size:13px}
-.progress-row .btn.danger{background:#fdecef;color:#b23a5b;border:1px solid #f6c9d5;box-shadow:none}
+.progress-row .btn.danger{background:var(--bad-bg);color:var(--bad-ink);border:1px solid var(--bad-line);box-shadow:none}
 .settings-card .about{font-size:11.5px;color:var(--ink-soft);font-weight:700;text-align:center;margin-top:8px;line-height:1.5}
 .settings-card .about a{color:var(--plum)}
 
@@ -32,7 +32,7 @@
 
 /* No JavaScript at all: say so plainly instead of a loading screen forever. */
 .noscript{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;
-  background:linear-gradient(160deg,#eaf3ff,#fdf2f8);font:700 16px/1.5 system-ui,sans-serif;color:#3a2f55;z-index:999}
+  background:linear-gradient(160deg,var(--info-bg),var(--bad-bg));font:700 16px/1.5 system-ui,sans-serif;color:var(--ink);z-index:999}
 
 /* The printable practical report (ui/printReport.js). Invisible on screen;
    on paper it is the only thing there. */

@@ -2,7 +2,7 @@
    ARM MESH — the patient's forearm as geometry, built from armAnatomy.js.
 
    The important part is that the veins are real tubes sitting a real depth
-   under a translucent skin surface, not a texture painted on a cylinder:
+   under the skin surface, not a texture painted on a cylinder:
 
      * a vein you can see is one whose polyline is close to the surface
      * a deep vein is genuinely further in, and reads as a fainter shadow
@@ -15,6 +15,7 @@
    whether the tourniquet is correct is tourniquetRules.js.
    ========================================================================= */
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import {
   radiusAt, HAND_X, WRIST_X, SHOULDER_X, ELBOW_X, SITE,
   buildVessels, mirrorForArm, applyPatientVariation,
@@ -24,8 +25,8 @@ import {
 /** The arm axis sits this high above the armrest surface (y=0). */
 export const ARM_Y = 0.052;
 
-const SEG_ALONG = 96;      // rings along the limb
-const SEG_ROUND = 28;      // vertices per ring
+const SEG_ALONG = 140;     // rings along the limb
+const SEG_ROUND = 56;      // vertices per ring
 
 /* ---------- surface --------------------------------------------------------- */
 
@@ -61,7 +62,10 @@ function buildLimbGeometry(build){
     // the unit cylinder runs x:-0.5..0.5 — remap onto the real limb
     const t = v.x + 0.5;
     const x = HAND_X + (SHOULDER_X - HAND_X)*t;
-    const r = radiusAt(x, build);
+    let r = radiusAt(x, build);
+    // round the cut end off inside the palm, so no rim shows at the wrist
+    const end = (x - HAND_X)/0.012;
+    if(end < 1) r *= Math.sqrt(Math.max(0.02, 1 - (1 - end)*(1 - end)));
     const ang = Math.atan2(v.z, v.y);
     let py = Math.cos(ang)*r, pz = Math.sin(ang)*r;
 
@@ -101,26 +105,77 @@ function vesselCurve(vessel, build){
    pipe — saturate these and they stop reading as being UNDER the surface and
    start looking painted onto it, which loses the whole point of giving them a
    real depth. */
-const VESSEL_COLOR = {
-  [VESSEL_KIND.VEIN]:   0x6b7fa6,
+const VEIN_FILTER = new THREE.Color().setRGB(0.20, 0.42, 0.78);
+const HIDDEN_COLOR = {
   [VESSEL_KIND.ARTERY]: 0x9c5a55,
   [VESSEL_KIND.TENDON]: 0xd8cfc0,
   [VESSEL_KIND.NERVE]:  0xd9d08a,
 };
 
-function buildVesselMesh(vessel, build){
-  const curve = vesselCurve(vessel, build);
-  const geo = new THREE.TubeGeometry(curve, 64, vessel.calibre, 10, false);
-  const mat = new THREE.MeshStandardMaterial({
-    color: VESSEL_COLOR[vessel.kind] || 0x666666,
-    roughness: 0.62,
-    metalness: 0.0,
+/* Draw order for the limb: skin, then the veins blended onto it, then
+   everything else in the scene. See veinMaterial(). */
+const SKIN_ORDER = -2, VEIN_ORDER = -1;
+
+/**
+ * A vein as it looks through skin: a soft-edged tint, strongest along the
+ * middle and gone before either end.
+ *
+ * The skin is opaque. It used to be 90% opaque so that the tubes could show
+ * through it, and what showed through as well was the armrest, the towel and
+ * the cut ends of the tubes. Instead the vein is pulled toward the camera in
+ * DEPTH ONLY, by a little more than it is buried, so it passes the test
+ * against the skin directly above it and against nothing else.
+ *
+ * CustomBlending with `transparent:false` is what keeps it in three's opaque
+ * pass, right after the skin: anything drawn later — the needle, a glove, the
+ * band — covers it properly rather than being tinted by it.
+ */
+function veinMaterial(vessel, skinHex){
+  const m = new THREE.MeshLambertMaterial({
+    // the patient's own skin with the red taken out of it, which is what a vein
+    // does to skin of any tone; one fixed blue reads as a pale scar on dark skin
+    color: new THREE.Color(skinHex).multiply(VEIN_FILTER),
     // deeper vessels are dimmer: this is the depth cue that makes a basilic
     // read as "further down" than a median cubital without any label
-    opacity: Math.max(0.18, 0.72 - vessel.depth*72),
-    transparent: true,
+    opacity: restOpacity(vessel),
+    transparent: false, depthWrite: false,
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
+    // leave the canvas itself opaque, or the page shows through the vein
+    blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor,
   });
+  const pull = (vessel.depth + 0.004).toFixed(5);
+  m.onBeforeCompile = sh=>{
+    sh.vertexShader = sh.vertexShader
+      .replace("void main() {", "varying float vAlong;\nvoid main() {\n vAlong = uv.x;")
+      .replace("#include <project_vertex>", `#include <project_vertex>
+        vec4 lifted = projectionMatrix * (mvPosition + vec4(0.0, 0.0, ${pull}, 0.0));
+        gl_Position.z = lifted.z / lifted.w * gl_Position.w;`);
+    sh.fragmentShader = sh.fragmentShader
+      .replace("void main() {", "varying float vAlong;\nvoid main() {")
+      .replace("#include <opaque_fragment>", `
+        float facing = abs(dot(normalize(vNormal), normalize(vViewPosition)));
+        diffuseColor.a *= 0.85 * smoothstep(0.05, 0.95, facing)
+          * smoothstep(0.0, 0.16, vAlong) * (1.0 - smoothstep(0.84, 1.0, vAlong));
+        #include <opaque_fragment>`);
+  };
+  m.customProgramCacheKey = ()=>"vein" + pull;
+  return m;
+}
+
+function restOpacity(vessel){ return Math.max(0.18, 0.72 - vessel.depth*72); }
+
+function buildVesselMesh(vessel, build, skinHex){
+  const curve = vesselCurve(vessel, build);
+  const geo = new THREE.TubeGeometry(curve, 72, vessel.calibre, 18, false);
+  /* Only veins show. An artery, a tendon and a nerve are real geometry under
+     the skin and are found the way they are in life, by feel. */
+  const isVein = vessel.kind === VESSEL_KIND.VEIN;
+  const mat = isVein ? veinMaterial(vessel, skinHex)
+    : new THREE.MeshStandardMaterial({ color: HIDDEN_COLOR[vessel.kind] || 0x666666, roughness: 0.62 });
   const mesh = new THREE.Mesh(geo, mat);
+  if(isVein) mesh.renderOrder = VEIN_ORDER;
+  else mesh.visible = false;
   mesh.userData.vessel = vessel;
   mesh.userData.perInstance = true;
 
@@ -160,23 +215,20 @@ export function buildArm(o){
   vesselGroup.name = "vessels";
   const vesselMeshes = new Map();
   vessels.forEach(v=>{
-    const m = buildVesselMesh(v, build);
+    const m = buildVesselMesh(v, build, skinHex);
     vesselGroup.add(m);
     vesselMeshes.set(v.id, m);
   });
   group.add(vesselGroup);
 
-  /* --- skin: translucent, so what is underneath actually shows ----------- */
+  /* --- skin -------------------------------------------------------------- */
   const skinMat = new THREE.MeshStandardMaterial({
-    color: skinHex,
-    roughness: 0.78,
-    metalness: 0.0,
-    transparent: true,
-    opacity: 0.90,
+    color: skinHex, roughness: 0.66, metalness: 0.0,
   });
   skinMat.userData.perInstance = true;
   const limb = new THREE.Mesh(buildLimbGeometry(build), skinMat);
   limb.name = "skin";
+  limb.renderOrder = SKIN_ORDER;
   limb.userData.armSurface = true;
   group.add(limb);
 
@@ -185,19 +237,19 @@ export function buildArm(o){
   handMat.userData.perInstance = true;
   const hand = new THREE.Group();
   hand.name = "hand";
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(radiusAt(HAND_X, build)*1.16, 18, 14), handMat);
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(radiusAt(HAND_X, build)*1.16, 36, 26), handMat);
   palm.scale.set(1.15, 0.72, 1.02);
   palm.position.set(HAND_X - 0.012, ARM_Y - 0.004, 0);
   hand.add(palm);
   for(let i=0;i<4;i++){
     const fr = 0.0088 - i*0.0006;
     const fl = 0.058 - Math.abs(i-1.2)*0.006;
-    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 4, 8), handMat);
+    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 8, 20), handMat);
     finger.rotation.z = Math.PI/2;
     finger.position.set(HAND_X - 0.052 - fl/2, ARM_Y - 0.006, (i-1.5)*0.0175);
     hand.add(finger);
   }
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0102, 0.036, 4, 8), handMat);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0102, 0.036, 8, 20), handMat);
   thumb.rotation.set(0, 0, Math.PI/2 - 0.5);
   thumb.position.set(HAND_X - 0.026, ARM_Y - 0.008, -0.030);
   hand.add(thumb);
@@ -205,10 +257,10 @@ export function buildArm(o){
 
   /* --- the crease at the elbow, so the fossa reads as a bend ------------- */
   const creaseMat = new THREE.MeshBasicMaterial({
-    color: 0x000000, transparent: true, opacity: 0.055, depthWrite: false,
+    map: bruiseTexture(), color: 0x5a2f22, transparent: true, opacity: 0.20, depthWrite: false,
   });
   creaseMat.userData.perInstance = true;
-  const crease = new THREE.Mesh(new THREE.PlaneGeometry(0.012, radiusAt(0, build)*1.7), creaseMat);
+  const crease = new THREE.Mesh(new THREE.PlaneGeometry(0.010, radiusAt(0, build)*1.3), creaseMat);
   crease.rotation.x = -Math.PI/2;
   crease.position.set(ELBOW_X, surfaceY(ELBOW_X, 0, build) + 0.0006, 0);
   group.add(crease);
@@ -245,13 +297,13 @@ export function buildArm(o){
       if(v.kind !== VESSEL_KIND.VEIN) return;
       applySwell(mesh, distension * (v.depth < 0.004 ? 1 : 0.55));
       // a filled vein is darker and more obvious through the skin
-      let opacity = Math.max(0.18, 0.72 - v.depth*72) + distension*0.34;
+      let opacity = restOpacity(v) + distension*0.42;
       // The transilluminator's whole purpose is the vein you cannot see: it
       // lifts the DEEP ones toward visible and leaves an already-obvious
       // vein alone, which is why owning it does not make palpation
       // unnecessary — it only tells you where to put your fingers.
       if(opt.veinFinder && v.depth >= 0.004) opacity += 0.34;
-      mesh.material.opacity = Math.min(0.86, opacity);
+      mesh.material.opacity = Math.min(0.95, opacity);
     });
   }
 
@@ -449,18 +501,18 @@ function buildBruise(build, site){
 export function buildArmrest(build){
   const g = new THREE.Group();
   g.name = "armrest";
-  const padMat = new THREE.MeshStandardMaterial({ color: 0x5d6b7d, roughness: 0.85 });
+  const padMat = new THREE.MeshStandardMaterial({ color: 0x6f7fc4, roughness: 0.85 });
   const len = SHOULDER_X - HAND_X + 0.10;
   const cx = (SHOULDER_X + HAND_X)/2;
 
-  const pad = new THREE.Mesh(new THREE.BoxGeometry(len, 0.030, 0.135), padMat);
+  const pad = new THREE.Mesh(new RoundedBoxGeometry(len, 0.030, 0.135, 4, 0.011), padMat);
   pad.position.set(cx, -0.015, 0);
   g.add(pad);
 
   // The bolster the arm actually rests on, under the upper forearm only, so
   // there is clearance beneath the rest of the limb to pass a band through.
-  const bolsterMat = new THREE.MeshStandardMaterial({ color: 0x6b7a8d, roughness: 0.9 });
-  const bolster = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.085, 16), bolsterMat);
+  const bolsterMat = new THREE.MeshStandardMaterial({ color: 0x5a69ab, roughness: 0.9 });
+  const bolster = new THREE.Mesh(new THREE.CylinderGeometry(0.030, 0.030, 0.085, 40), bolsterMat);
   bolster.rotation.x = Math.PI/2;
   bolster.position.set(-0.155, 0.014, 0);
   g.add(bolster);

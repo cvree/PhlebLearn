@@ -3,6 +3,7 @@
 import { TUBES, TESTS, HANDLING, CARD_LINKS } from "../config.js";
 import { arraysEqual } from "../utils.js";
 import { ENC, SHIFT } from "./gameState.js";
+import { normaliseStudy, focusOn } from "../study/schedule.js";
 import { addXP, addCoins, bumpMastery, awardBadge, coinPayout, difficultyName } from "./saveSystem.js";
 import { upgradeBonusForEncounter, recordStickers } from "./progression.js";
 import { saveSS } from "./gameState.js";
@@ -214,6 +215,10 @@ export function scoreEncounter(){
   SHIFT.patientTimes.push(ENC.elapsedMs||0);
   SHIFT.missed=SHIFT.missed||[];
   cats.forEach(c=>{ if(!s[c]){ const lbl=FEEDBACK[c].label; if(!SHIFT.missed.includes(lbl))SHIFT.missed.push(lbl); } });
+
+  // What slipped here is what Study asks about first.
+  SS.study=normaliseStudy(SS.study);
+  focusOn(SS.study, cats.filter(c=>!s[c]));
 
   const stickerWins=recordStickers(p,s,pct,ENC);
   if(stickerWins.length){ SHIFT.coins=(SHIFT.coins||0)+stickerWins.reduce((sum,w)=>sum+w.coins,0); }

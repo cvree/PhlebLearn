@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { box, sph, cyl, mat, setRegisterTheme } from "../rendering/materials.js";
+import { box, sph, cyl, limb, mat, setRegisterTheme } from "../rendering/materials.js";
+import { buildHair, browColour } from "../rendering/hair.js";
 import { makeAppearance } from "../game/encounter.js";
 
 export let patientGroup = null;
@@ -10,75 +11,119 @@ export let mascotReact = 0;
 export function reactMascot(k){ if(k==="good"||k==="coin"||k==="win")mascotReact=1; else if(k==="bad")mascotReact=-1; }
 export function decayMascotReact(){ mascotReact*=0.90; if(Math.abs(mascotReact)<0.01)mascotReact=0; }
 
-function buildHair(group,a,headR,hy){
-  const hc=a.hairColor, ac=a.accent;
-  // domes are raised and pulled back so headwear caps the crown well above the eyes (no brow-covering)
-  const dome=(rF,col,yOff,zOff,sy)=>{ const m=sph(headR*rF,col,0,hy+headR*yOff,headR*zOff); m.scale.set(1,sy||0.9,1); group.add(m); return m; };
-  switch(a.hair){
-    case "bald": break;
-    case "buzz": dome(1.04,hc,0.34,-0.06,0.70); break;
-    case "short": dome(1.06,hc,0.38,-0.08,0.80); break;
-    case "long":
-      dome(1.06,hc,0.40,-0.10,0.86);
-      group.add(box(headR*1.7,headR*1.9,headR*0.45,hc,0,hy-headR*0.28,-headR*0.6));
-      group.add(box(headR*0.42,headR*1.5,headR*0.62,hc,-headR*0.98,hy-headR*0.16,0));
-      group.add(box(headR*0.42,headR*1.5,headR*0.62,hc, headR*0.98,hy-headR*0.16,0)); break;
-    case "bun": dome(1.05,hc,0.40,-0.08,0.84); group.add(sph(headR*0.4,hc,0,hy+headR*1.12,-headR*0.20)); break;
-    case "ponytail":
-      dome(1.05,hc,0.40,-0.08,0.84);
-      { const pt=cyl(headR*0.22,headR*0.13,headR*1.3,hc,0,hy+headR*0.12,-headR*0.95,8); pt.rotation.x=0.3; group.add(pt); } break;
-    case "afro": { const m=sph(headR*1.32,hc,0,hy+headR*0.54,-headR*0.48); m.scale.set(1.05,1.06,1.05); group.add(m); } break;
-    case "cap":
-      dome(1.05,ac,0.42,-0.08,0.74);
-      group.add(box(headR*1.25,headR*0.16,headR*0.85,ac,0,hy+headR*0.32,headR*0.74)); break;
-    case "beanie":
-      { const m=sph(headR*1.10,ac,0,hy+headR*0.48,-headR*0.06); m.scale.set(1,0.9,1); group.add(m);
-        group.add(cyl(headR*1.08,headR*1.08,headR*0.20,ac,0,hy+headR*0.36,0,12)); } break;
-    case "hijab":
-      { const m=sph(headR*1.14,ac,0,hy+headR*0.30,-headR*0.40); m.scale.set(1.05,1.05,1.05); group.add(m);
-        group.add(box(headR*1.9,headR*1.1,headR*1.5,ac,0,hy-headR*0.95,-headR*0.15)); } break;
+const SEAT_Y=0.67;            // top of the chair's cushion
+const TROUSERS=[0x4a5578,0x5d6470,0x7a6a58,0x3f5a63];
+const darker=(hex,k)=>new THREE.Color(hex).multiplyScalar(k).getHex();
+
+/* The mouth is the mood. Everything else about a face at this distance is
+   decoration; this is the part a learner reads before they say hello. */
+const MOUTHS={
+  smile:["Cheerful","Chatty","Bubbly","Curious","Brave","Calm"],
+  frown:["Grumpy","Impatient","Anxious","Nervous"],
+};
+function mouthFor(mood){ return MOUTHS.smile.includes(mood)?"smile":MOUTHS.frown.includes(mood)?"frown":"flat"; }
+
+function buildHead(p,a){
+  const g=new THREE.Group(), R=0.37, skin=a.skin, lip=darker(skin,0.52);
+  const skull=sph(R,skin,0,0,0); skull.scale.set(0.98,1.08,0.98); g.add(skull);
+  [-1,1].forEach(s=>{
+    const ear=sph(R*0.17,skin,s*R*0.97,-R*0.06,-R*0.02); ear.scale.set(0.55,1,0.8); g.add(ear);
+    const cheek=sph(R*0.17,0xf07f7f,s*R*0.52,-R*0.28,R*0.76); cheek.scale.set(1,0.62,0.3);
+    cheek.material.transparent=true; cheek.material.opacity=0.22; cheek.castShadow=false; g.add(cheek);
+  });
+  const eyeX=R*0.34, eyeY=-R*0.02, eyeZ=R*0.90, eyes=[];
+  [-1,1].forEach(s=>{
+    const eye=new THREE.Group(); eye.position.set(s*eyeX,eyeY,eyeZ);
+    const iris=sph(R*0.115,0x2c2238,0,0,0,{roughness:0.25}); iris.scale.set(0.9,1.15,0.5); iris.castShadow=false;
+    const glint=sph(R*0.036,0xffffff,-R*0.03,R*0.05,R*0.055); glint.castShadow=false;
+    eye.add(iris,glint); g.add(eye); eyes.push(eye);
+    const frown=mouthFor(p.mood)==="frown";
+    const brow=limb([s*(eyeX-R*0.12),eyeY+R*(frown?0.21:0.27),eyeZ+R*0.02],[s*(eyeX+R*0.12),eyeY+R*(frown?0.28:0.25),eyeZ-R*0.05],R*0.024,browColour(a));
+    brow.castShadow=false; g.add(brow);
+  });
+  const nose=sph(R*0.10,darker(skin,0.94),0,-R*0.18,R*0.97); nose.scale.set(0.9,0.85,0.8); g.add(nose);
+  const kind=mouthFor(p.mood);
+  const mouth=new THREE.Mesh(new THREE.TorusGeometry(R*0.17,R*0.026,10,24,kind==="flat"?0.9:Math.PI*0.72),mat(lip));
+  const half=(kind==="flat"?0.9:Math.PI*0.72)/2;
+  mouth.rotation.z=(kind==="frown"?Math.PI/2:-Math.PI/2)-half;
+  mouth.position.set(0,kind==="frown"?-R*0.60:kind==="flat"?-R*0.30:-R*0.33,R*0.84); mouth.rotation.x=kind==="frown"?0.35:0.30;
+  g.add(mouth);
+  buildHair(g,a,R,(geo,c)=>{ const m=new THREE.Mesh(geo,mat(c,{roughness:0.85})); m.castShadow=true; m.receiveShadow=true; return m; });
+  if(a.facial==="beard"){ const b=sph(R*0.80,a.hairColor,0,-R*0.50,R*0.16); b.scale.set(1.02,0.66,0.94); g.add(b); mouth.position.z+=R*0.05; }
+  else if(a.facial==="mustache") [-1,1].forEach(s=>g.add(limb([0,-R*0.33,R*0.96],[s*R*0.19,-R*0.38,R*0.90],R*0.045,a.hairColor)));
+  else if(a.facial==="stubble"){ const b=sph(R*0.80,a.hairColor,0,-R*0.46,R*0.13); b.scale.set(1,0.66,0.96); b.material.transparent=true; b.material.opacity=0.28; b.castShadow=false; g.add(b); }
+  if(a.glasses){
+    const frame=0x2a2440;
+    [-1,1].forEach(s=>{
+      const ring=new THREE.Mesh(new THREE.TorusGeometry(R*0.21,R*0.022,10,32),mat(frame)); ring.position.set(s*eyeX,eyeY,eyeZ+R*0.10); ring.rotation.y=s*0.18; g.add(ring);
+      g.add(limb([s*(eyeX+R*0.20),eyeY+R*0.03,eyeZ+R*0.05],[s*R*0.99,eyeY+R*0.03,0],R*0.02,frame));
+    });
+    g.add(limb([-R*0.13,eyeY+R*0.03,eyeZ+R*0.12],[R*0.13,eyeY+R*0.03,eyeZ+R*0.12],R*0.02,frame));
   }
+  g.userData.eyes=eyes;
+  return g;
 }
 
+/**
+ * Seats a person in the draw chair: one sleeve rolled, that forearm on the
+ * armrest, feet on the floor (or, for a child, not quite).
+ */
 export function spawnPatient(scene, p){
   removePatient(scene);
   setRegisterTheme(false);
   const a=p.appearance||makeAppearance(p.ageCat||"Adult");
+  const w=a.width, k=0.62+0.38*Math.min(1.08,a.height);
+  const shirt=p.shirt, legs=TROUSERS[(p.first||"").length%TROUSERS.length], cuff=darker(shirt,0.88);
   patientGroup=new THREE.Group();
-  const wS=a.width, hS=a.height, bottom=0.30;
-  const bodyLen=1.3*hS, bodyCY=bottom+bodyLen/2;
-  // body is added FIRST so the breathing animation (children[0]/userData.body) targets it
-  const body=cyl(0.42*wS,0.5*wS,bodyLen,p.shirt,0,bodyCY,0,12);
-  patientGroup.add(body);
-  const headR=0.4*(0.9+0.18*hS);
-  const headY=bottom+bodyLen+headR*0.72;
-  const head=sph(headR,a.skin,0,headY,0); head.scale.set(1,1.08,1); patientGroup.add(head); // slightly taller head = more face room
-  // eyes sit in the lower-middle of the face so hats/hair have forehead room above them
-  const eyeZ=headR*0.85, eyeX=headR*0.32, eyeY=headY-headR*0.05, eyeR=headR*0.135;
+  const fig=new THREE.Group(); fig.position.set(0,SEAT_Y,-0.42); fig.scale.setScalar(k); patientGroup.add(fig);
+
+  const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.30,0.42,10,28),mat(shirt));
+  body.position.set(0,0.46,0.02); body.scale.set(1.06*w,1,0.80*Math.sqrt(w)); body.castShadow=body.receiveShadow=true; fig.add(body);
+  const hips=sph(0.32,legs,0,0.13,0.06); hips.scale.set(1.08*w,0.56,0.95); fig.add(hips);
+  fig.add(cyl(0.10,0.12,0.20,a.skin,0,0.88,0.01));
+  const collar=new THREE.Mesh(new THREE.TorusGeometry(0.125,0.032,12,32),mat(cuff)); collar.rotation.x=Math.PI/2; collar.position.set(0,0.835,0.01); fig.add(collar);
+
+  // The armrests are fixed to the chair, so hands aim at them in chair units.
+  const restX=0.67/k, restY=(1.075-SEAT_Y)/k, floorY=-SEAT_Y/k, hangs=k<0.92;
   [-1,1].forEach(s=>{
-    patientGroup.add(sph(eyeR,0x3a2f55,s*eyeX,eyeY,eyeZ));
-    patientGroup.add(sph(eyeR*0.34,0xffffff,s*eyeX-0.03,eyeY+eyeR*0.45,eyeZ+0.03)); // catchlight = friendly, not blank
+    const sh=[s*0.31*w,0.70,0.0], el=[s*Math.max(0.40*w,restX-0.04),restY+0.05,0.10/k], wr=[s*restX,restY+0.03,0.52/k];
+    fig.add(limb(sh,el,0.098,shirt));
+    const bare=s===1;                                   // the arm they have offered you
+    fig.add(limb(el,wr,bare?0.074:0.084,bare?a.skin:shirt));
+    if(bare){ const roll=limb([el[0]-0.03,el[1]+0.06,el[2]-0.03],el,0.104,cuff); fig.add(roll); }
+    const hand=sph(0.088,a.skin,wr[0],wr[1]-0.005,wr[2]+0.09); hand.scale.set(0.85,0.62,1.25); fig.add(hand);
+    fig.add(limb([wr[0]-s*0.05,wr[1]+0.01,wr[2]+0.05],[wr[0]-s*0.10,wr[1]+0.005,wr[2]+0.13],0.024,a.skin));
+
+    const hip=[s*0.16*w,0.12,0.12], knee=[s*0.19*w,0.12,0.66], foot=[s*0.19*w,hangs?Math.max(floorY,-0.60)+0.12:floorY+0.12,0.74];
+    fig.add(limb(hip,knee,0.135*Math.sqrt(w),legs), limb(knee,foot,0.105,legs));
+    const shoe=box(0.20,0.13,0.36,0xf3f0f7,foot[0],foot[1]-0.05,foot[2]+0.07); fig.add(shoe);
+    fig.add(box(0.205,0.045,0.365,0x6b6480,foot[0],foot[1]-0.10,foot[2]+0.07));
   });
-  // hair / headwear
-  buildHair(patientGroup,a,headR,headY);
-  // facial hair (adults)
-  if(a.facial==="beard"){ const b=sph(headR*0.74,a.hairColor,0,headY-headR*0.44,headR*0.5); b.scale.set(1,0.72,0.6); patientGroup.add(b); }
-  else if(a.facial==="mustache"){ patientGroup.add(box(headR*0.5,headR*0.12,0.06,a.hairColor,0,headY-headR*0.16,eyeZ)); }
-  else if(a.facial==="stubble"){ const b=sph(headR*0.7,a.hairColor,0,headY-headR*0.4,headR*0.55); b.scale.set(1,0.5,0.5); b.material.transparent=true; b.material.opacity=0.45; patientGroup.add(b); }
-  // glasses: translucent lenses + dark bridge, so the eyes still show through
-  if(a.glasses){
-    const lensL=sph(headR*0.17,0xbfe0ff,-eyeX,eyeY,eyeZ+0.02); lensL.scale.set(1,1,0.4); lensL.material.transparent=true; lensL.material.opacity=0.5; patientGroup.add(lensL);
-    const lensR=sph(headR*0.17,0xbfe0ff, eyeX,eyeY,eyeZ+0.02); lensR.scale.set(1,1,0.4); lensR.material.transparent=true; lensR.material.opacity=0.5; patientGroup.add(lensR);
-    patientGroup.add(box(eyeX*0.8,headR*0.05,0.04,0x2a2440,0,eyeY,eyeZ+0.04));
-  }
-  [body,head].forEach(m=>{m.material.emissive.setHex(m===head?a.skin:p.shirt);m.material.emissiveIntensity=0.12;});
-  patientGroup.position.set(1.35,0.0,0.35);
-  patientGroup.userData={pickType:"patient",body};
+
+  const head=buildHead(p,a); head.position.set(0,1.27,0.05); head.scale.setScalar(k<0.92?1.12:1); fig.add(head);
+  patientGroup.position.set(1.35,0,0.35);
+  patientGroup.userData={pickType:"patient",body,head,look:0.42};
+  posePatient(0,true);
   scene.add(patientGroup);
   setRegisterTheme(true);
   return patientGroup;
 }
-export function removePatient(scene){ if(patientGroup){scene.remove(patientGroup);patientGroup=null;} }
+
+/** Breathing, a blink, and a small turn of the head. Still, when motion is off. */
+export function posePatient(t,still){
+  if(!patientGroup) return;
+  const {body,head,look}=patientGroup.userData;
+  body.scale.y=still?1:1+Math.sin(t*1.7)*0.012;
+  head.rotation.set(still?0:Math.sin(t*0.9)*0.025, look+(still?0:Math.sin(t*0.45)*0.10), 0);
+  const shut=!still && (t%4.3)<0.13;
+  head.userData.eyes.forEach(e=>{ e.scale.y=shut?0.12:1; });
+}
+export function removePatient(scene){
+  if(!patientGroup) return;
+  scene.remove(patientGroup);
+  patientGroup.traverse(o=>{ if(o.geometry) o.geometry.dispose(); if(o.material) o.material.dispose(); });
+  patientGroup=null;
+}
 
 export function buildMascot(scene){
   setRegisterTheme(false);

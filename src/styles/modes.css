@@ -33,7 +33,7 @@
 .vp-stage[data-verdicts="0"] .stg-tag.bad{
   border-color:var(--line);
   color:var(--ink);
-  background:#fff;
+  background:var(--surface);
 }
 
 .vp-stage[data-verdicts="0"] .stg-msg.block,
@@ -48,7 +48,7 @@
 .vp-stage[data-verdicts="0"] .stg-slot.ok,
 .vp-stage[data-verdicts="0"] .vp-invtube.vp-mixed{
   border-color:var(--line);
-  background:#fff;
+  background:var(--surface);
   color:var(--ink);
 }
 
@@ -60,7 +60,7 @@
 
 /* ---------- the practice-mode section card ------------------------------- */
 .sec-card{border:2px solid var(--line);border-radius:16px;padding:12px 14px;margin:10px 0;
-  background:#fff;box-shadow:var(--shadow)}
+  background:var(--surface);box-shadow:var(--shadow)}
 .sec-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:6px}
 .sec-title{font-weight:900;font-size:14px;color:var(--ink)}
 .sec-score{font-weight:900;font-size:13px;color:var(--plum)}
@@ -72,7 +72,7 @@
 /* ---------- the mode picker on the idle screen --------------------------- */
 .mode-note{font-size:11.5px;color:var(--ink-soft);margin:8px 0;text-align:center}
 .idle-lede{margin:2px 0 10px}
-.mastery{margin:14px 0 2px;border:1px solid var(--line);border-radius:14px;background:#fbfaff;padding:10px 12px}
+.mastery{margin:14px 0 2px;border:1px solid var(--line);border-radius:14px;background:var(--tint-1);padding:10px 12px}
 .mastery-head{font-size:12px;font-weight:800;color:var(--ink-soft);margin-bottom:8px}
 .mastery-head b{color:var(--plum)}
 .ms-grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 14px}
@@ -119,3 +119,8 @@
 /* In Play the panel is a HUD, not a sheet: it must not sit on top of the
    millimetre work. Narrow, top-aligned, and no taller than its contents. */
 .panel[data-chrome="hud"]{max-height:none}
+
+/* Study is the third way in, not a third shift: same card, quieter fill. */
+.btn.studycard{background:var(--tint-2);color:var(--ink);border:2px solid var(--line);box-shadow:none}
+.btn.studycard .mc-title{color:var(--plum)}
+.btn.studycard .mc-sub,.btn.studycard .mc-stat{color:var(--ink-soft);opacity:1}

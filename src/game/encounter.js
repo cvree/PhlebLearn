@@ -16,7 +16,7 @@ export function makeAppearance(ageCat){
   const width = pick(child?[0.78,0.9]:[0.82,1.0,1.0,1.18,1.36])*(0.96+Math.random()*0.08);
   const glasses = Math.random() < (older?0.5:0.28);
   let facial="none";
-  if(!child && !teen && Math.random()<0.3) facial=pick(["beard","mustache","stubble"]);
+  if(!child && !teen && hair!=="hijab" && Math.random()<0.3) facial=pick(["beard","mustache","stubble"]);
   return {skin,hairColor,hair,height,width,glasses,facial,accent:pick(FABRIC)};
 }
 
@@ -230,7 +230,7 @@ export function makePatient(){
      front of you is even usable. It writes only into fields the rest of the
      game already reads, so it never becomes a branch anyone has to remember.
      See game/archetypes.js. */
-  applyArchetype(p, pickArchetype(dl, lastArchetype));
+  applyArchetype(p, pickArchetype(dl, lastArchetype, null, ageCat));
   lastArchetype = p.archetype;
 
   /* And last, the challenges the player opted into. Applied AFTER the

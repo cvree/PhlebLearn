@@ -584,6 +584,14 @@ the service worker is never registered (`ui/offline.js`). A card over the
 canvas would turn one real bug into hundreds of unrelated pointer failures,
 and a worker could serve a test a build other than the one it was pointed at.
 
+## Study tests (`tests/study.spec.js`, `tests/study.e2e.spec.js`)
+
+The unit tests hold the question bank to its own rules (four different
+options, a topic, an explanation, and the right answer not given away by being
+the longest) and cover the review schedule, the exam and the order of draw
+drill. The browser tests cover getting in, answering, being told why, and
+getting out, plus the layout at 360 px.
+
 ## Readiness tests (`tests/readiness.e2e.spec.js`)
 
 The failure modes no gameplay test reaches, all on the real path with no
@@ -788,37 +796,20 @@ before believing it.
 failed two tests, a run of this build failed one, and they were not the same
 tests. Re-run it before believing any single result.
 
-### `insert.e2e.spec.js`: eight approach tests never break the skin (open)
+### `insert.e2e.spec.js`: eight approach tests (closed)
 
-Found during the launch-readiness pass, **identical on the commit before it**
-(8 failed / 8 passed on both, run alone), so this is not a regression. It is
-not environmental either. It has been explained, and the explanation is in
-the harness.
+These stopped their carry 3 mm below the skin, and the skin needed 7.2 mm of
+push to give, so the needle never went in. Both sides were wrong. On the
+natural 22-degree carry, 7.2 mm of push is another 18 mm along the arm, so a
+clean approach entered well past the mark; `BREAK_STRETCH` is 4.5 mm now, which
+lands it about 5 mm past. And `approachDrag()` carries on along its own line
+until the skin has given, as a hand does.
 
-`approachDrag()` carries the needle to 3 mm below the skin ("3mm overshoot
-past the skin"). Since `b9f11d7` the runtime breaks the skin only after the
-hand has pushed `BREAK_STRETCH` = **7.2 mm** past `CONTACT_HEIGHT` (2 mm above
-the skin). A 3 mm overshoot is 5 mm of push, so the skin loads, creaks, and
-never gives: `entryX` stays null, and every test that needs a puncture fails
-on its first assertion. Probed directly with the same seam and gestures:
+### `palpation.e2e.spec.js`: three marking tests pick the neighbouring vessel (open)
 
-| overshoot | entry | angle | in vein |
-|---|---|---|---|
-| 3 mm | none | — | — |
-| 6 mm | none | — | — |
-| 9 mm | yes | 33.2° | no |
-
-Making the overshoot deeper is not the fix. It steepens the carry out of the
-15–30° window and past the vein. The real question is a design one: should a
-natural ~22° carry (what the comment on `READY_DISTAL`/`READY_HEIGHT` promises is "the obvious way to play it")
-need 7.2 mm of push after contact? A human keeps pushing until the skin gives,
-so the game is playable, but the entry then lands well past the mark. Either
-the helper continues along the same line until the skin gives, or
-`BREAK_STRETCH` is retuned. That choice belongs to whoever owns the feel of
-the stick, not to a test fix.
-
-The other eight tests in the file (the anchor, the bevel, the controls path)
-pass.
+"marking the vein you felt", "marking the artery" and "the site marked carries"
+choose the vessel next to the one aimed at when run on a software renderer.
+Identical on `c86bc6e`, run alone in its own worktree. Not explained yet.
 
 ### The measurement, taken properly
 

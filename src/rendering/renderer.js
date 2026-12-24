@@ -28,6 +28,7 @@ export function createRenderer(){
   if(THREE.ACESFilmicToneMapping!==undefined)renderer.toneMapping=THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure=0.92;
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate=false;   // main.js says when
   return renderer;
 }
 export function getRenderer(){ return renderer; }
