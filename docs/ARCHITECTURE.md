@@ -23,6 +23,7 @@ bench/  (benchSession, assist, motion, haptics, seating — the feel layer;
         │
 rendering/  (scene, renderer, lighting, camera, materials, assetLoader, modelRegistry)
         │
+study/  (cards, schedule, orderDrill: pure, no DOM; drawn by ui/study.js)
 world/  (room, furniture, patient, tubeRack, sharpsBin, interactables)
         │
 venipuncture/  (procedureState, questions, clinicalRules, steps,

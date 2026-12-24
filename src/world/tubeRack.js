@@ -9,25 +9,27 @@ let rackBaseY = 0;
 export function buildTubeRack(scene){
   // Small front table for tube practice, front and center as offices expand.
   const rackZ=2.7;
-  scene.add(box(2.72,0.82,0.98,0xdfd3ec,0,0.41,rackZ));
-  scene.add(box(2.92,0.13,1.14,0xd0bbe8,0,0.89,rackZ));
-  const rack=box(2.62,0.42,0.62,0xb79fe0,0,1.22,rackZ); scene.add(rack);
-  rackBaseY=1.36;
+  scene.add(box(2.72,0.82,0.98,0xf6f1ea,0,0.41,rackZ));
+  scene.add(box(2.92,0.13,1.14,0xc99b6d,0,0.89,rackZ));
+  // the rack: two rails and end plates, so the tubes are seen standing in it
+  scene.add(box(2.92,0.07,0.56,0xffffff,0,1.00,rackZ));
+  scene.add(box(2.92,0.06,0.56,0x8f86d6,0,1.55,rackZ,{transparent:true,opacity:0.55}));
+  [-1.45,1.45].forEach(x=>scene.add(box(0.08,0.66,0.56,0x8f86d6,x,1.29,rackZ)));
+  rackBaseY=1.04;
   tubeMeshes=[];
   setRegisterTheme(false);            // tubes keep their exact colors, never themed
   TUBE_KEYS.forEach((key,i)=>{
     const t=TUBES[key];
     const g=new THREE.Group();
-    const body=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.15,0.68,14),
-      new THREE.MeshStandardMaterial({color:0xeaf2fb,roughness:0.25,metalness:0.0,transparent:true,opacity:0.55,flatShading:true}));
-    body.position.y=0.34; body.castShadow=true;
-    const label=new THREE.Mesh(new THREE.CylinderGeometry(0.158,0.158,0.18,14),
-      new THREE.MeshStandardMaterial({color:0xfbfdff,roughness:0.9,flatShading:true}));
-    label.position.y=0.28;
-    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.17,0.155,0.24,14),mat(t.color));
-    cap.position.y=0.80; cap.castShadow=true;
-    const capTop=new THREE.Mesh(new THREE.SphereGeometry(0.17,12,8),mat(t.color));
-    capTop.position.y=0.91; capTop.scale.y=0.5;
+    const body=new THREE.Mesh(new THREE.CapsuleGeometry(0.115,0.66,8,28),
+      new THREE.MeshStandardMaterial({color:0xf4f9ff,roughness:0.08,transparent:true,opacity:0.38}));
+    body.position.y=0.45; body.castShadow=true;
+    const label=new THREE.Mesh(new THREE.CylinderGeometry(0.119,0.119,0.30,28,1,true),mat(0xffffff,{roughness:0.9}));
+    label.position.y=0.34;
+    const cap=new THREE.Mesh(new THREE.CylinderGeometry(0.145,0.138,0.24,32),mat(t.color,{roughness:0.5}));
+    cap.position.y=0.92; cap.castShadow=true;
+    const capTop=new THREE.Mesh(new THREE.CylinderGeometry(0.115,0.145,0.05,32),mat(t.color,{roughness:0.5}));
+    capTop.position.y=1.065;
     g.add(body); g.add(label); g.add(cap); g.add(capTop);
     g.position.set(-1.22+i*0.35,rackBaseY,rackZ);
     g.userData={pickType:"tube",tubeKey:key,tubeColor:t.color,baseY:rackBaseY,selected:false,caps:[cap,capTop]};

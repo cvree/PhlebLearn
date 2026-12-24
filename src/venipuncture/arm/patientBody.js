@@ -22,6 +22,7 @@
 import * as THREE from "three";
 import { ARM_Y } from "./armMesh.js";
 import { SHOULDER_X } from "./armAnatomy.js";
+import { buildHair } from "../../rendering/hair.js";
 
 /** A radial-gradient dot, so a face feature has an edge that fades. */
 let _dotTex = null;
@@ -46,6 +47,20 @@ function softDotTexture(){
   return _dotTex;
 }
 
+/** A closed mouth at rest: one soft upturned line. */
+let _mouthTex = null;
+function mouthTexture(){
+  if(_mouthTex) return _mouthTex;
+  if(typeof document === "undefined" || !document.createElement) return (_mouthTex = new THREE.Texture());
+  const c = document.createElement("canvas");
+  c.width = 96; c.height = 40;
+  const g = c.getContext("2d");
+  g.strokeStyle = "#fff"; g.lineWidth = 9; g.lineCap = "round";
+  g.beginPath(); g.moveTo(12, 13); g.quadraticCurveTo(48, 36, 84, 13); g.stroke();
+  _mouthTex = new THREE.CanvasTexture(c);
+  return _mouthTex;
+}
+
 function mat(color, o){
   const m = new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.86 }, o || {}));
   m.userData.perInstance = true;
@@ -60,6 +75,7 @@ const HAIR_COLORS = [0x2b2118, 0x4a3527, 0x6d5340, 0x8a7a68, 0xb9a68a, 0x33302e]
  *   shirt  hex
  *   build  0.8 … 1.25
  *   hair   hex, optional
+ *   look   {hair, hairColor, accent, glasses} — the style they wore in the room
  */
 export function buildPatientBody(o){
   const opt = o || {};
@@ -86,14 +102,6 @@ export function buildPatientBody(o){
   const skinMat = mat(soften(skinHex, 0.16), { roughness: 0.84 });
   const shirtMat = mat(soften(shirtHex, 0.26), { roughness: 0.92 });
   const hairMat = mat(soften(hairHex, 0.22), { roughness: 0.95 });
-  const darkMat = new THREE.MeshBasicMaterial({ color: 0x4a4038, transparent: true, opacity: 0.62 });
-  darkMat.userData.perInstance = true;
-
-  /* --- the sleeve, continuing the upper arm out of frame ----------------- */
-  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.062*build, 0.072*build, 0.10, 20), shirtMat);
-  sleeve.rotation.z = Math.PI/2;
-  sleeve.position.set(SHOULDER_X + 0.046, ARM_Y + 0.004, 0);
-  group.add(sleeve);
 
   /* --- torso -------------------------------------------------------------
      A seated person, leaning very slightly toward the arm they have offered.
@@ -138,7 +146,7 @@ export function buildPatientBody(o){
      The width belongs to the SHOULDERS, not to a fatter torso — widening the
      capsule instead just produces a bigger blob, which is the other way this
      can go wrong. */
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.118*build, 0.190, 6, 18), shirtMat);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.118*build, 0.190, 10, 28), shirtMat);
   torso.scale.set(1, 1, 0.80);
   torso.position.y = -0.010;
   spine.add(torso);
@@ -147,21 +155,37 @@ export function buildPatientBody(o){
   // jaw and the shoulder. At 0.074 the near shoulder sat at chin height and
   // read as a ball resting against the patient's face.
   const SHOULDER_Y = 0.046;
-  const shoulderNear = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 16, 12), shirtMat);
+  const shoulderNear = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 24, 16), shirtMat);
   shoulderNear.scale.set(1, 0.84, 1);
   shoulderNear.position.set(-0.042, SHOULDER_Y, 0.118);
   spine.add(shoulderNear);
-  const shoulderFar = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 16, 12), shirtMat);
+  const shoulderFar = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 24, 16), shirtMat);
   shoulderFar.scale.set(1, 0.84, 1);
   shoulderFar.position.set(-0.042, SHOULDER_Y, -0.102);
   spine.add(shoulderFar);
   // the slope from neck to shoulder, which is what stops two spheres on a
   // capsule reading as a snowman
-  const yoke = new THREE.Mesh(new THREE.CapsuleGeometry(0.056*build, 0.220, 5, 14), shirtMat);
+  const yoke = new THREE.Mesh(new THREE.CapsuleGeometry(0.056*build, 0.220, 8, 20), shirtMat);
   yoke.rotation.x = Math.PI/2;
   yoke.scale.set(1, 1, 0.78);
   yoke.position.set(-0.034, SHOULDER_Y + 0.008, 0.008);
   spine.add(yoke);
+
+  /* --- the arms: one on the rest, one in the lap --------------------------
+     Built between joints rather than placed by hand, so a wider patient's
+     sleeves still meet their own shoulders. */
+  const sleeve = (parent, from, to, r)=>{
+    const d = to.clone().sub(from);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 8, 22), shirtMat);
+    m.position.copy(from).addScaledVector(d, 0.5);
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
+    parent.add(m);
+    return m;
+  };
+  group.updateMatrixWorld(true);
+  const joint = spine.localToWorld(new THREE.Vector3(-0.030, SHOULDER_Y - 0.004, 0.112));
+  sleeve(group, new THREE.Vector3(SHOULDER_X - 0.004, ARM_Y + 0.002, 0), joint, 0.056*build);
+  sleeve(spine, new THREE.Vector3(-0.040, SHOULDER_Y - 0.004, -0.102), new THREE.Vector3(-0.095, -0.130, -0.120), 0.046*build);
 
   /* --- head --------------------------------------------------------------
      Faces -X, which is where the operator is. Everything expressive hangs off
@@ -185,7 +209,7 @@ export function buildPatientBody(o){
   neckBase.position.set(0.002, 0.1186, 0.1014);
   spine.add(neckBase);
 
-  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.044, 0.070, 14), skinMat);
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.042, 0.070, 32), skinMat);
   neck.position.set(0, 0.026, 0);
   neckBase.add(neck);
 
@@ -194,11 +218,11 @@ export function buildPatientBody(o){
   head.rotation.set(0, 0.62, -0.30);
   neckBase.add(head);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.076, 22, 18), skinMat);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.076, 32, 24), skinMat);
   skull.scale.set(0.94, 1.06, 0.92);
   head.add(skull);
 
-  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.057, 16, 12), skinMat);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.057, 22, 16), skinMat);
   jaw.scale.set(0.86, 0.74, 0.88);
   jaw.position.set(-0.014, -0.034, 0);
   head.add(jaw);
@@ -221,7 +245,7 @@ export function buildPatientBody(o){
   const hairPhi = Math.acos(
     Math.max(-1, Math.min(1, (HAIRLINE_Y - HAIR_Y) / (HAIR_R*HAIR_SY)))
   );
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.081, 24, 16, 0, Math.PI*2, 0, hairPhi), hairMat);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.081, 28, 18, 0, Math.PI*2, 0, hairPhi), hairMat);
   hair.scale.set(1.03, HAIR_SY, 1.05);
   hair.position.set(0.006, HAIR_Y, 0);
   head.add(hair);
@@ -232,13 +256,24 @@ export function buildPatientBody(o){
      0.92 — so it stood proud of the head on both sides past the ears and the
      whole thing read as a swim cap rather than hair. It sits just inside the
      skull now, and further back, so the sides of the face are skin. */
-  const nape = new THREE.Mesh(new THREE.SphereGeometry(0.072, 20, 14), hairMat);
+  const nape = new THREE.Mesh(new THREE.SphereGeometry(0.072, 22, 16), hairMat);
   nape.scale.set(0.88, 1.00, 0.94);
   nape.position.set(0.034, -0.006, 0);
   head.add(nape);
 
+  /* When we know what they looked like in the room, that is what they look
+     like here. The plain cap above stays as the fallback, and as the thing
+     the hairline test measures. */
+  if(opt.look){
+    hair.visible = nape.visible = false;
+    const styled = new THREE.Group();
+    styled.rotation.y = -Math.PI/2;            // buildHair faces +Z; this head faces -X
+    buildHair(styled, opt.look, 0.0745, (geo, c)=>new THREE.Mesh(geo, mat(soften(c, 0.12), { roughness: 0.9 })));
+    head.add(styled);
+  }
+
   const ear = (z)=>{
-    const m = new THREE.Mesh(new THREE.SphereGeometry(0.017, 10, 8), skinMat);
+    const m = new THREE.Mesh(new THREE.SphereGeometry(0.017, 20, 16), skinMat);
     m.scale.set(0.5, 1, 0.7);
     m.position.set(0.006, -0.004, z*0.92);
     head.add(m);
@@ -282,21 +317,15 @@ export function buildPatientBody(o){
     return anchor;
   }
 
-  /* THE INK IS DERIVED FROM THE SKIN, NOT FIXED.
-
-     Every feature used to be painted the same mid-brown (0x4c4238). On a pale
-     patient that reads; on a dark-skinned patient it is the same value as the
-     face and the features vanish completely — the patient has no face at all,
-     which is worse than the floating-dots bug it replaced. Darkening the
-     patient's OWN skin keeps the same contrast at every tone, and the sclera
-     does the same trick in the other direction, so eyes read as eyes on
-     anybody. */
+  /* THE INK IS DERIVED FROM THE SKIN, NOT FIXED. One mid-brown for everybody
+     vanishes on a dark-skinned patient, who is then left with no face at all.
+     Darkening the patient's OWN skin keeps the contrast at every tone. */
   const featureInk = new THREE.Color(skinHex).lerp(new THREE.Color(0x140d09), 0.74);
-  const scleraInk = new THREE.Color(skinHex).lerp(new THREE.Color(0xfdf8f2), 0.88);
+  const eyeInk = new THREE.Color(0x1d1626);
 
-  function plane(anchor, w, h, color, opacity, order){
+  function plane(anchor, w, h, color, opacity, order, tex){
     const mm = new THREE.MeshBasicMaterial({
-      map: featureTex, color: color.clone(), transparent: true,
+      map: tex || featureTex, color: color.clone(), transparent: true,
       opacity, depthWrite: false,
     });
     mm.userData.perInstance = true;
@@ -306,31 +335,31 @@ export function buildPatientBody(o){
     return mesh;
   }
 
-  function feature(w, h, y, z, color, opacity){
+  function feature(w, h, y, z, color, opacity, tex){
     const anchor = new THREE.Group();
     anchorOnSkull(anchor, y, z);
     head.add(anchor);
-    const mesh = plane(anchor, w, h, color || featureInk, opacity == null ? 0.82 : opacity, 2);
+    const mesh = plane(anchor, w, h, color || featureInk, opacity == null ? 0.82 : opacity, 2, tex);
     mesh.userData.anchor = anchor;
     return mesh;
   }
 
-  /* An eye is a light sclera with a dark iris on it. One dark oval alone reads
-     as a closed eye or as a smudge; the pair is what makes it read as an open
-     eye that is looking at you, at any skin tone. */
+  /* The same eye they have across the room: dark, a little tall, with a
+     highlight. The highlight is what makes it an eye and not a hole. */
   function eye(z){
-    const e = feature(0.023, 0.013, 0.010, z, scleraInk, 0.92);
-    const iris = plane(e.userData.anchor, 0.012, 0.012, featureInk, 0.95, 3);
-    iris.position.z = 0.0004;
-    e.userData.iris = iris;
+    const e = feature(0.0165, 0.0215, 0.006, z, eyeInk, 0.98);
+    const glint = plane(e.userData.anchor, 0.0062, 0.0062, new THREE.Color(0xffffff), 0.95, 3);
+    glint.position.set(0.0022, 0.0040, 0.0004);
+    e.userData.iris = glint;
     return e;
   }
 
+  [0.040, -0.040].forEach(z=>feature(0.026, 0.016, -0.020, z, new THREE.Color(0xe2605f), 0.26));
   const eyeL = eye(0.028);
   const eyeR = eye(-0.028);
   const browL = feature(0.026, BROW_H, BROW_Y, 0.029);
   const browR = feature(0.026, BROW_H, BROW_Y, -0.029);
-  const mouth = feature(0.026, 0.009, -0.034, 0.000);
+  const mouth = feature(0.030, 0.012, -0.036, 0.000, featureInk, 0.85, mouthTexture());
 
   /** Slides a feature up or down the face, keeping it ON the face. */
   function setFeatureY(mesh, y){
@@ -341,9 +370,9 @@ export function buildPatientBody(o){
   // decal, so it is real geometry — seated on the same solved surface.
   const noseAnchor = anchorOnSkull(new THREE.Group(), -0.008, 0);
   head.add(noseAnchor);
-  const nose = new THREE.Mesh(new THREE.ConeGeometry(0.009, 0.020, 8), skinMat);
-  nose.rotation.x = -Math.PI/2;        // the cone's +Y points along the anchor's +Z
-  nose.position.z = 0.004;
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.0088, 24, 18), skinMat);
+  nose.scale.set(0.92, 0.88, 0.95);
+  nose.position.z = 0.003;
   noseAnchor.add(nose);
 
   /* --- state -------------------------------------------------------------- */
@@ -414,8 +443,7 @@ export function buildPatientBody(o){
     if(blinkAt <= 0){ blink = 1; blinkAt = 2.2 + Math.random()*3.4; }
     blink = Math.max(0, blink - d*11);
     const openness = Math.max(0.08, 1 - blink - wince*0.85 - tense*0.20);
-    // The lid closes over the whole eye, sclera and iris together.
-    eyeL.scale.y = openness; eyeR.scale.y = openness;
+      eyeL.scale.y = openness; eyeR.scale.y = openness;
     eyeL.userData.iris.scale.y = 1; eyeR.userData.iris.scale.y = 1;
     // Drawing the brow in and down moves it ACROSS the face, so the anchor is
     // re-solved onto the skull rather than the plane being slid off it.

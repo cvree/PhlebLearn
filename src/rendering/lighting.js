@@ -2,8 +2,8 @@ import * as THREE from "three";
 
 export let hemiLight, ambLight, dirLight, fillLight;
 
-const LIGHT = { hemi:0.95, amb:0.30, dir:1.75 };
-const NIGHT = { hemi:0.42, amb:0.18, dir:0.8 };
+const LIGHT = { hemi:1.15, amb:0.22, dir:2.2 };
+const NIGHT = { hemi:1.0, amb:0.40, dir:1.0 };
 /** The lamp pooled over the chair, in candela: without it and with the lamp upgrade. */
 export const FILL = { base:9, lamp:16 };
 
@@ -15,12 +15,12 @@ export function createLighting(scene){
      scenes — authored later, at ~1.0 — looked like a different game. The
      values below are those intentions restated in today's units. Tone mapping
      still rolls the highlights off, so nothing clips to white. */
-  hemiLight=new THREE.HemisphereLight(0xfdf0ff,0xb9a9d6,LIGHT.hemi); scene.add(hemiLight);
+  hemiLight=new THREE.HemisphereLight(0xffffff,0xd8c3ae,LIGHT.hemi); scene.add(hemiLight);
   ambLight=new THREE.AmbientLight(0xffffff,LIGHT.amb); scene.add(ambLight);
-  dirLight=new THREE.DirectionalLight(0xffe8d6,LIGHT.dir);
+  dirLight=new THREE.DirectionalLight(0xfff0dc,LIGHT.dir);
   dirLight.position.set(6,11,6); dirLight.castShadow=true;
-  dirLight.shadow.mapSize.set(1024,1024); dirLight.shadow.camera.near=1; dirLight.shadow.camera.far=40;
-  dirLight.shadow.camera.left=-14;dirLight.shadow.camera.right=14;dirLight.shadow.camera.top=14;dirLight.shadow.camera.bottom=-14;
+  dirLight.shadow.mapSize.set(1024,1024); dirLight.shadow.radius=4; dirLight.shadow.normalBias=0.03; dirLight.shadow.camera.near=1; dirLight.shadow.camera.far=40;
+  dirLight.shadow.camera.left=-8;dirLight.shadow.camera.right=8;dirLight.shadow.camera.top=9;dirLight.shadow.camera.bottom=-9;
   scene.add(dirLight);
   // a soft warm fill pooled over the chair/desk area for a cozy, lamplit feel (no shadow = cheap)
   fillLight=new THREE.PointLight(0xffd2a6, FILL.base, 24, 2); fillLight.position.set(-0.6,4.0,1.8); fillLight.castShadow=false; scene.add(fillLight);

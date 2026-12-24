@@ -94,16 +94,11 @@ const MOOD_FACE = {
 };
 function faceOf(p){ return MOOD_FACE[p && p.mood] || "🙂"; }
 
-function presenceHTML(p, state){
-  const sub = [p.ageCat || (p.age != null ? `${p.age}` : ""), (p.mood || "").toLowerCase()]
-    .filter(Boolean).join(" · ");
-  return `<div class="arr-who">
-    <span class="arr-face" aria-hidden="true">${faceOf(p)}</span>
-    <span class="arr-whotext">
-      <b>${esc(p.name || "Your patient")}</b>${sub ? ` <span class="arr-sub">${esc(sub)}</span>` : ""}
-      <span class="arr-doing">${esc(openingLine(p))}</span>
-    </span>
-  </div>`;
+/* Not their name. The name on the requisition is a claim until the person in
+   the chair has said it, and this is the line you read before you have asked. */
+function presenceHTML(p){
+  const age = p.ageCat ? `${esc(p.ageCat)}. ` : "";
+  return `<p class="arr-doing">${age}${esc(openingLine(p))}</p>`;
 }
 
 /* ---------- the conversation ------------------------------------------------ */
@@ -145,12 +140,12 @@ function requisitionHTML(p, held){
   const missing = () => `<span class="arr-missing">(missing)</span>`;
   return `<div class="arr-card arr-req">
     <div class="arr-card-h">Requisition</div>
-    <div class="arr-row"><span>Patient</span><b>${flaw === "name" ? esc(p.first + " " + p.decoyLast) : esc(p.name)}</b></div>
+    <div class="arr-row wide"><span>Patient</span><b>${flaw === "name" ? esc(p.first + " " + p.decoyLast) : esc(p.name)}</b></div>
     <div class="arr-row"><span>DOB</span><b>${flaw === "dob" ? missing() : esc(p.dob)}</b></div>
     <div class="arr-row"><span>MRN</span><b>${esc(p.id)}</b></div>
     <div class="arr-row"><span>Collected</span><b>${flaw === "date" ? missing() : "today"}</b></div>
     <div class="arr-row"><span>Ordered by</span><b>${flaw === "prov" ? missing() : esc(p.provider)}</b></div>
-    <div class="arr-row"><span>Tests</span><b>${(p.orders || []).map(esc).join(", ")}</b></div>
+    <div class="arr-row wide"><span>Tests</span><b>${(p.orders || []).map(esc).join(", ")}</b></div>
     <button class="stg-mini arr-hold${held ? " on" : ""}" id="arrHold">
       ${held ? "✓ Held — flagged for clarification" : "Hold this draw and clarify"}
     </button>
@@ -294,7 +289,7 @@ export function renderArrivalRoom(host, o){
 
   host.innerHTML = `
     <div class="arrival">
-      ${presenceHTML(p, state)}
+      ${presenceHTML(p)}
       ${conversationHTML(state, p)}
       ${readinessHTML(state)}
 

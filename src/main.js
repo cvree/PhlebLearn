@@ -22,7 +22,7 @@ import {
 } from "./world/room.js";
 import { buildFurniture } from "./world/furniture.js";
 import { buildTubeRack, tubeMeshes } from "./world/tubeRack.js";
-import { buildMascot, mascot, patientGroup, mascotReact, decayMascotReact, reactMascot } from "./world/patient.js";
+import { posePatient, buildMascot, mascot, patientGroup, mascotReact, decayMascotReact, reactMascot } from "./world/patient.js";
 import { isInteractableNow } from "./world/interactables.js";
 
 import { pickAt } from "./input/raycasting.js";
@@ -61,6 +61,7 @@ import {
   wireProgressControls,
 } from "./ui/settings.js";
 import { go, syncTop } from "./ui/panels.js";
+import { studyOpen, closeStudy, wireStudy } from "./ui/study.js";
 import { initReactBits, loadOptionalLibs } from "./ui/dynamicEffects.js";
 import { installCrashGuard, installContextGuard, showBootFailure } from "./ui/failSafe.js";
 import { registerServiceWorker, wireInstallButton } from "./ui/offline.js";
@@ -184,6 +185,7 @@ function setupInput(canvasEl){
   const stickOv=document.getElementById("stickerOverlay"); if(stickOv) stickOv.addEventListener("click",e=>{ if(e.target===stickOv) closeStickerBook(); });
   const helpOv=document.getElementById("helpOverlay"); if(helpOv) helpOv.addEventListener("click",e=>{ if(e.target===helpOv) closeHelp(); });
   const arrDone=document.getElementById("arrangeDone"); if(arrDone) arrDone.onclick=()=>{ sfx("tap"); arrangeStop(); };
+  wireStudy();
   updateMusicBtn();
 
   const kick=()=>{ if(state==="idle") playLobby(); };
@@ -192,6 +194,7 @@ function setupInput(canvasEl){
     kick();
     if(e.key==="Escape"){
       if(helpOpen()){ closeHelp(); }
+      else if(studyOpen()){ closeStudy(); }
       else if(stickerBookOpen()){ closeStickerBook(); }
       else if(arrangeIsOpen()) arrangeClose();
       else { const shop=document.getElementById("shopOverlay"); if(shop&&shop.classList.contains("show")) closeUpgradeShop(); else toggleSettings(); }
@@ -231,6 +234,8 @@ function togglePanel(){
 }
 
 let clock;
+let pausedAt = "";
+let shadowTick = 2;   // so the first frame draws one: a lit floor with no shadow map draws nothing
 function animate(){
   requestAnimationFrame(animate);
   if(!clock) clock=new THREE.Clock();
@@ -243,6 +248,12 @@ function animate(){
   // Advancing re-renders the panel and may tear the current scene down, so it
   // happens before anything below reads the active runtime.
   if(tickAutoAdvance()) return;
+
+  // Study covers the room, so there is nothing to draw behind it: one frame when
+  // it opens or the window changes size, then the battery is left alone.
+  const size=studyOpen() ? innerWidth+"x"+innerHeight : "";
+  if(size && size===pausedAt) return;
+  pausedAt=size;
 
   // While the learner is working a close-up — the supply cart, or the
   // patient's arm — the canvas shows that instead of the room. Same renderer,
@@ -272,10 +283,10 @@ function animate(){
   const renderer=getRenderer();
   if(REDUCED){
     if(mascot){ mascot.visible=onMenu; mascot.rotation.set(0,0,0); mascot.scale.set(0.52,0.52,0.52); if(mascot.userData.eyes) mascot.userData.eyes.forEach(e=>e.scale.y=1); }
-    if(patientGroup){patientGroup.position.y=0;patientGroup.rotation.y=0;const pb=patientGroup.userData.body||patientGroup.children[0];if(pb)pb.scale.y=1;}
+    if(patientGroup) posePatient(0,true);
     tubeMeshes.forEach(g=>{ g.scale.y=1; g.rotation.y=0; g.position.y=g.userData.baseY+(g.userData.selected?0.35:0); });
     frameRoomView(true);
-    renderer.render(scene,camera); return;
+    renderer.shadowMap.needsUpdate=true; renderer.render(scene,camera); return;
   }
   if(mascot){
     mascot.visible=onMenu;
@@ -302,12 +313,7 @@ function animate(){
       if(ud.arms){ ud.arms[0].position.y=-0.05+Math.sin(t*3)*0.03; ud.arms[1].position.y=-0.05-Math.sin(t*3)*0.03; }
     }
   }
-  if(patientGroup){
-    const pb=patientGroup.userData.body||patientGroup.children[0];
-    if(pb) pb.scale.y=1+Math.sin(t*2.2)*0.025;
-    patientGroup.position.y=Math.sin(t*1.6)*0.025;
-    patientGroup.rotation.y=Math.sin(t*0.6)*0.05;
-  }
+  if(patientGroup) posePatient(t,false);
   if(stickerBookGroup && stickerBookGroup.userData.bookStar){
     const star=stickerBookGroup.userData.bookStar;
     star.rotation.y=t*0.8;
@@ -325,6 +331,8 @@ function animate(){
     } else { g.scale.y=1; g.rotation.y=0; g.position.y=g.userData.baseY; }
   });
   frameRoomView(false);
+  // Nothing in here moves fast enough for its shadow to need every frame.
+  renderer.shadowMap.needsUpdate = (shadowTick = (shadowTick + 1) % 3) === 0;
   renderer.render(scene,camera);
 }
 
@@ -356,12 +364,12 @@ function frameRoomView(snap){
            the chair at once, so on a phone the patient sat half off the right
            edge. While someone is in the chair, they are what gets centred. */
         if(patientGroup){
-          _pv.set(patientGroup.position.x,1.55,patientGroup.position.z).project(camera);
+          _pv.set(patientGroup.position.x,1.6,patientGroup.position.z).project(camera);
           const px=(_pv.x*W/2)+roomView.x;                 // where they'd be with no offset
           const py=(-_pv.y*H/2)+roomView.y;
-          tx=Math.max(-W*0.45,Math.min(W*0.45,px));
-          // ...and in the middle of the strip the sheet leaves above itself
-          ty=Math.max(-H*0.4,Math.min(H*0.4,H/2+py-Math.max(120,r.top)/2-20));
+          tx=Math.max(-W*0.9,Math.min(W*0.9,px));
+          // ...and in the middle of the strip between the buttons and the sheet
+          ty=Math.max(-H*0.4,Math.min(H*0.4,H/2+py-(100+Math.max(120,r.top))/2));
         }
       }
     }

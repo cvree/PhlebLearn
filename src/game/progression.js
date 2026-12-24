@@ -34,10 +34,10 @@ export function currentRoomSpec(){
   const tier=getOfficeTier();
   return [
     // Vertical room: depth (front to back) is now the long axis, width is narrow, ceiling is taller.
-    {tier:0,w:7.2, d:10.4,h:6.5,camMin:3.2, camMax:7.5, wall:0xdfe4ef,side:0xe6dde8,floor:0xcfc8d8,trim:0xbcb4ca,target:{x:0,y:1.2,z:0.45}},
-    {tier:1,w:8.6, d:12.4,h:6.7,camMin:3.4, camMax:8.5, wall:0xe2e8f4,side:0xeadfec,floor:0xd5ccdf,trim:0xb9bfd3,target:{x:0,y:1.22,z:0.3}},
-    {tier:2,w:10.0,d:15.0,h:7.0,camMin:3.6, camMax:9.6, wall:0xe6edf6,side:0xefe2eb,floor:0xd9d0e2,trim:0xaebfd0,target:{x:0,y:1.26,z:0.1}},
-    {tier:3,w:11.6,d:18.0,h:7.4,camMin:3.85,camMax:10.6,wall:0xeaf1f7,side:0xf1e4ed,floor:0xded4e5,trim:0xaec8ce,target:{x:0,y:1.3,z:-0.05}}
+    {tier:0,w:7.2, d:10.4,h:6.5,camMin:3.2, camMax:7.5, wall:0xf3ece4,side:0xf0e8ee,floor:0xdcc3a1,trim:0xfaf7f2,panel:0xa9cbc4,target:{x:0,y:1.2,z:0.45}},
+    {tier:1,w:8.6, d:12.4,h:6.7,camMin:3.4, camMax:8.5, wall:0xf3ece4,side:0xf0e8ee,floor:0xdcc3a1,trim:0xfaf7f2,panel:0xa9cbc4,target:{x:0,y:1.22,z:0.3}},
+    {tier:2,w:10.0,d:15.0,h:7.0,camMin:3.6, camMax:9.6, wall:0xf3ece4,side:0xf0e8ee,floor:0xdcc3a1,trim:0xfaf7f2,panel:0xa9cbc4,target:{x:0,y:1.26,z:0.1}},
+    {tier:3,w:11.6,d:18.0,h:7.4,camMin:3.85,camMax:10.6,wall:0xf3ece4,side:0xf0e8ee,floor:0xdcc3a1,trim:0xfaf7f2,panel:0xa9cbc4,target:{x:0,y:1.3,z:-0.05}}
   ][tier];
 }
 

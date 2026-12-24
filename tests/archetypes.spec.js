@@ -106,3 +106,20 @@ test("an anxious patient really has a fainting history", () => {
   assert.equal(p.history.faintHistory, true,
     "the vasovagal risk has to be real, or the archetype is a costume");
 });
+
+test("an archetype that belongs to an age only turns up at that age", () => {
+  const drawnAt = age => {
+    const ids = new Set();
+    for(let i = 0; i < 200; i++) ids.add(pickArchetype(4, null, () => i/200, age).id);
+    return ids;
+  };
+  assert.ok(drawnAt("Child").has("paediatric"));
+  assert.ok(!drawnAt("Child").has("fragile"));
+  assert.ok(drawnAt("Older adult").has("fragile"));
+  assert.ok(!drawnAt("Older adult").has("paediatric"));
+});
+
+test("a child answers as a child whatever their veins are like", () => {
+  const p = applyArchetype({ ageCat: "Child", appearance: {} }, archetypeFor("dehydrated"));
+  assert.equal(p.voice, "child");
+});

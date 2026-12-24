@@ -37,99 +37,99 @@ body[data-panel="hidden"] .disclaimer{opacity:.55}
 .stg-toggles{display:flex;gap:6px}
 .stg-toggle{font-family:inherit;font-size:11px;font-weight:800;color:var(--ink-soft);background:transparent;
   border:1px solid var(--line);border-radius:8px;padding:4px 9px;cursor:pointer;opacity:.72}
-.stg-toggle:hover{background:#f3eefb;opacity:1;color:var(--plum)}
+.stg-toggle:hover{background:var(--tint-2);opacity:1;color:var(--plum)}
 .stg-toggle:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 
 /* ---- readiness checklist: glyph + text carry the state, not colour ---- */
 .stg-checks{display:flex;flex-wrap:wrap;gap:5px}
 .stg-chk{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;
-  border:1.5px solid var(--line);border-radius:999px;padding:3px 9px;background:#fff;color:var(--ink-soft)}
-.stg-chk.ok{border-color:var(--mint);background:#e9f8f1;color:#186a48}
+  border:1.5px solid var(--line);border-radius:999px;padding:3px 9px;background:var(--surface);color:var(--ink-soft)}
+.stg-chk.ok{border-color:var(--mint);background:var(--good-bg);color:var(--good-ink)}
 .stg-glyph{font-weight:900;font-size:12px}
 
 /* ---- order of draw strip ---- */
-.stg-order{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fbf8ff;
+.stg-order{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--tint-1);
   border:1px solid var(--line);border-radius:12px;padding:7px 9px}
 .stg-order-lab{font-size:10.5px;font-weight:900;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft)}
 .stg-slot{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:800;
-  border:1.5px dashed var(--line);border-radius:10px;padding:3px 8px;background:#fff}
-.stg-slot.ok{border-style:solid;border-color:var(--mint);background:#eefaf4}
-.stg-slot.wrong{border-style:solid;border-color:var(--bad);background:#fdf0f4}
+  border:1.5px dashed var(--line);border-radius:10px;padding:3px 8px;background:var(--surface)}
+.stg-slot.ok{border-style:solid;border-color:var(--mint);background:var(--good-bg)}
+.stg-slot.wrong{border-style:solid;border-color:var(--bad);background:var(--bad-bg)}
 .stg-slotn{font-size:10px;font-weight:900;color:var(--ink-soft)}
 .stg-dot{width:11px;height:11px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.18)}
 .stg-slotstate{font-weight:900}
 
 /* ---- scored mode: inventory, no verdicts ---- */
-.stg-inventory{display:flex;flex-direction:column;gap:5px;background:#fbf8ff;
+.stg-inventory{display:flex;flex-direction:column;gap:5px;background:var(--tint-1);
   border:1px solid var(--line);border-radius:12px;padding:8px 10px}
 .stg-invrow{display:flex;gap:8px;align-items:baseline;flex-wrap:wrap;font-size:12px}
 .stg-invlab{flex:0 0 78px;font-size:10px;font-weight:900;text-transform:uppercase;
   letter-spacing:.4px;color:var(--ink-soft)}
 .stg-invval{flex:1;font-weight:700;color:var(--ink);min-width:0}
 .stg-invslots{flex:1;display:flex;flex-wrap:wrap;gap:5px}
-.stg-slot.filled{border-style:solid;border-color:var(--line);background:#fff}
+.stg-slot.filled{border-style:solid;border-color:var(--line);background:var(--surface)}
 .stg-msg.neutral{border-left:4px solid var(--plum)}
 .stg-inspect .stg-neutral{color:var(--ink-soft)}
 
 /* ---- what a turned-over package says ---- */
 .stg-inspect{border:1px solid var(--line);border-left:4px solid var(--plum);border-radius:12px;
-  padding:8px 11px;background:#f9f6ff;font-size:12.5px;line-height:1.45}
-.stg-inspect.flagged{border-left-color:var(--bad);background:#fdf3f6}
-.stg-inspect.clear{border-left-color:var(--mint);background:#f2fbf7}
-.stg-inspect.turning{border-left-color:var(--gold);background:#fffaf0}
+  padding:8px 11px;background:var(--tint-1);font-size:12.5px;line-height:1.45}
+.stg-inspect.flagged{border-left-color:var(--bad);background:var(--bad-bg)}
+.stg-inspect.clear{border-left-color:var(--mint);background:var(--good-bg)}
+.stg-inspect.turning{border-left-color:var(--gold);background:var(--warn-bg)}
 .stg-inspect b{display:block;margin-bottom:3px;color:var(--ink)}
 .stg-inspect ul{margin:4px 0 0;padding-left:18px;color:var(--ink-soft);font-weight:700}
 .stg-inspect li{margin:1px 0}
 .stg-inspect p{margin:6px 0 0;font-weight:700;color:var(--ink-soft)}
-.stg-inspect .stg-why{color:#9c3552}
-.stg-inspect .stg-ok{color:#186a48}
+.stg-inspect .stg-why{color:var(--bad-ink)}
+.stg-inspect .stg-ok{color:var(--good-ink)}
 
 /* ---- the single most useful correction right now ---- */
 .stg-msg{border:1px solid var(--line);border-radius:12px;padding:9px 11px;font-size:12.5px;
-  font-weight:700;line-height:1.45;background:#fbf7ff;color:var(--ink-soft)}
+  font-weight:700;line-height:1.45;background:var(--tint-1);color:var(--ink-soft)}
 .stg-msg b{color:var(--ink)}
 .stg-msg.block{border-left:4px solid var(--bad)}
 /* A step nobody has touched yet: the same sentence, as an instruction rather
    than a verdict. See venipuncture/stepGuide.js. */
 .stg-msg.opening{border-left:4px solid var(--plum)}
 .stg-msg.warn{border-left:4px solid var(--gold)}
-.stg-msg.ready{border-left:4px solid var(--mint);background:#f1fbf6}
+.stg-msg.ready{border-left:4px solid var(--mint);background:var(--good-bg)}
 
 .stg-help{margin:0;font-size:12px;font-weight:700;color:var(--ink-soft);line-height:1.5}
 .stg-help b{color:var(--plum)}
 
 /* ---- accessible list view ---- */
-.stg-list{max-height:min(46vh,340px);overflow:auto;border:1px solid var(--line);border-radius:12px;background:#fff}
+.stg-list{max-height:min(46vh,340px);overflow:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
 .stg-list table{width:100%;border-collapse:collapse;font-size:11.5px}
-.stg-list thead th{position:sticky;top:0;background:#f6f2ff;text-align:left;font-size:10px;
+.stg-list thead th{position:sticky;top:0;background:var(--tint-1);text-align:left;font-size:10px;
   text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);padding:5px 8px;border-bottom:1px solid var(--line)}
 .stg-list tbody th{font-weight:800;text-align:left;padding:6px 8px;color:var(--ink);vertical-align:top}
-.stg-list td{padding:6px 8px;vertical-align:top;border-top:1px solid #f2edf9}
-.stg-list tbody th{border-top:1px solid #f2edf9}
+.stg-list td{padding:6px 8px;vertical-align:top;border-top:1px solid var(--line)}
+.stg-list tbody th{border-top:1px solid var(--line)}
 .stg-list tr.contam th{text-decoration:line-through}
 .stg-where{color:var(--ink-soft);font-weight:700;white-space:nowrap}
 .stg-actions{display:flex;flex-wrap:wrap;gap:4px}
-.stg-mini{font-family:inherit;font-size:11px;font-weight:800;color:var(--plum);background:#f7f3ff;
+.stg-mini{font-family:inherit;font-size:11px;font-weight:800;color:var(--plum);background:var(--tint-1);
   border:1.5px solid var(--line);border-radius:8px;padding:3px 8px;cursor:pointer;min-width:30px;min-height:28px}
-.stg-mini.ghost{color:var(--ink-soft);background:#fff}
-.stg-mini:hover{background:#efe8ff}
+.stg-mini.ghost{color:var(--ink-soft);background:var(--surface)}
+.stg-mini:hover{background:var(--tint-2)}
 .stg-mini:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
 .stg-tag{font-size:9.5px;font-weight:900;text-transform:uppercase;letter-spacing:.3px;
-  border:1px solid var(--mint);color:#186a48;background:#eefaf4;border-radius:999px;padding:1px 6px;margin-left:5px}
-.stg-tag.bad{border-color:var(--bad);color:#9c3552;background:#fdf0f4}
+  border:1px solid var(--mint);color:var(--good-ink);background:var(--good-bg);border-radius:999px;padding:1px 6px;margin-left:5px}
+.stg-tag.bad{border-color:var(--bad);color:var(--bad-ink);background:var(--bad-bg)}
 
 /* ---- technique report on the draw-complete screen ---- */
-.vp-technique{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#fbf8ff;margin:10px 0}
+.vp-technique{border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:var(--tint-1);margin:10px 0}
 .vt-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .vt-title{font-size:12.5px;font-weight:900;color:var(--plum)}
-.vt-score{font-size:12px;font-weight:900;color:var(--ink);background:#fff;border:1.5px solid var(--line);
+.vt-score{font-size:12px;font-weight:900;color:var(--ink);background:var(--surface);border:1.5px solid var(--line);
   border-radius:999px;padding:2px 9px}
 .vt-narrative{margin:6px 0 8px;font-size:12.5px;font-weight:700;line-height:1.5;color:var(--ink-soft)}
 .vt-metrics{display:flex;flex-wrap:wrap;gap:5px}
-.vt-metrics span{font-size:10.5px;font-weight:800;color:var(--ink-soft);background:#fff;
+.vt-metrics span{font-size:10.5px;font-weight:800;color:var(--ink-soft);background:var(--surface);
   border:1px solid var(--line);border-radius:999px;padding:2px 8px}
 .vt-metrics b{color:var(--ink)}
-.vt-mistakes{margin:0 0 8px;padding-left:18px;font-size:12px;font-weight:700;line-height:1.45;color:#9c3552}
+.vt-mistakes{margin:0 0 8px;padding-left:18px;font-size:12px;font-weight:700;line-height:1.45;color:var(--bad-ink)}
 .vt-mistakes li{margin:3px 0}
 .vt-mistakes b{color:var(--ink)}
 
@@ -148,7 +148,7 @@ body[data-panel="hidden"] .disclaimer{opacity:.55}
 /* high contrast: borders and text, never colour alone */
 @media (prefers-contrast:more){
   .stg-chk,.stg-slot,.stg-mini,.stg-toggle{border-width:2px;border-color:#000;color:#000}
-  .stg-chk.ok,.stg-slot.ok{background:#fff}
+  .stg-chk.ok,.stg-slot.ok{background:var(--surface)}
   .stg-msg,.stg-inspect{border-width:2px;border-color:#000;color:#000}
 }
 
@@ -163,7 +163,7 @@ body[data-panel="hidden"] .disclaimer{opacity:.55}
    forever.
    ========================================================================= */
 .sg{display:flex;flex-direction:column;gap:6px}
-.sg-how{border:1px solid var(--line);border-radius:12px;background:#fbfaff;
+.sg-how{border:1px solid var(--line);border-radius:12px;background:var(--tint-1);
   font-size:12px;line-height:1.5;overflow:hidden}
 .sg-how>summary{cursor:pointer;list-style:none;padding:7px 11px;font-size:11px;
   font-weight:900;text-transform:uppercase;letter-spacing:.4px;color:var(--ink-soft);
@@ -189,6 +189,6 @@ body[data-panel="hidden"] .disclaimer{opacity:.55}
    rule exists to delete. */
 .sg-note{margin:0;font-size:12px;font-weight:800;color:var(--plum);line-height:1.45}
 /* What the patient says while you hold pressure — see postdraw/postDrawCoach.js. */
-.pd-chat{margin:0;padding:8px 11px;border-radius:12px;background:#fff6fa;
-  border:1px solid var(--line);border-left:4px solid #ff9cc0;
+.pd-chat{margin:0;padding:8px 11px;border-radius:12px;background:var(--bad-bg);
+  border:1px solid var(--line);border-left:4px solid var(--bad-line);
   font-size:12.5px;font-weight:700;font-style:italic;color:var(--ink-soft);line-height:1.45}

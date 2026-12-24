@@ -13,7 +13,7 @@ import { patientStars, techniqueScore, starLine, STAR_RULES, rankFor, rankedUp, 
 import { musicForState } from "../audio/audioManager.js";
 import { toast, confetti } from "./notifications.js";
 import { shuffle, pick } from "../utils.js";
-import { TUBES, HANDLING, CARD_LINKS, BADGE_NAMES } from "../config.js";
+import { TUBES, HANDLING, BADGE_NAMES } from "../config.js";
 import {
   SS, ENC, setEnc, SHIFT, setShift, state, setState, setMode, saveSS,
   MODE, MODES, MODE_NAMES, guided, playMode, reveal,
@@ -50,6 +50,9 @@ import { setGuideStep, markStepTaught } from "../venipuncture/stepGuide.js";
 import { startComplicationWatch, finishComplications } from "../venipuncture/complications/complicationRuntime.js";
 import { assessSpecimens, applySpecimenOutcome } from "../venipuncture/specimen/specimenQuality.js";
 import { fbCard } from "./coachLayer.js";
+import { openStudy, studyLine } from "./study.js";
+import { CATEGORY_TOPICS } from "../study/schedule.js";
+import { topicOf } from "../study/cards.js";
 import { buildDebrief, sectionScores } from "../game/debrief.js";
 import { normaliseMastery, applyDraw as applyMastery, weakestTrack, TRACKS } from "../game/mastery.js";
 import { offerBests } from "../game/personalBests.js";
@@ -177,13 +180,18 @@ function renderIdle(){
       <span class="mc-stat">${SHIFT_LEN[MODES.PLAY]} patients · ${line(MODES.PLAY)}</span>
     </button>
     ${fresh ? "" : dailyCardHTML()}
+    <button class="btn modecard studycard" id="openStudy">
+      <span class="mc-title">📚 Study</span>
+      <span class="mc-sub">Practice questions, spaced so you remember them.</span>
+      <span class="mc-stat">${studyLine()}</span>
+    </button>
     ${masteryLine()}
-    ${SS.weak.length?`<div class="hint">Weak topics queued for Learn: ${SS.weak.length}</div>`:""}
     ${armedChallengesHTML()}
   `;
   blurText(panel.querySelector("h2"));
   $("modeLearn").onclick=()=>{ sfx("win"); startShift(MODES.LEARN); };
   $("modePlay").onclick=()=>{ sfx("win"); startShift(MODES.PLAY); };
+  $("openStudy").onclick=()=>{ sfx("tap"); openStudy({ closed: refreshIdle }); };
   const daily = $("modeDaily");
   if(daily) daily.onclick=()=>{ chime("daily"); startDailyShift(); };
 }
@@ -425,7 +433,7 @@ function renderReview(){
   setGuideStep("introduce");
   panel.innerHTML = `
     <h2>👋 Patient ${SHIFT.index+1} of ${SHIFT.len}</h2>
-    ${says(p.first, pEmoji(p), greet, p.mood)}
+    ${says("Your patient", pEmoji(p), greet, p.mood)}
     <div class="vp-stage" id="arrivalStage" data-reveal="${MODE}"></div>`;
 
   // The room runs its own frame loop for the hygiene clock, so its cleanup
@@ -1418,6 +1426,9 @@ function renderScore(){
     and everything below is built from what was actually collected before it.</div>` : "";
 
   const lab = debrief.acts[1], tech = debrief.acts[2];
+  // "safety" goes red alongside whatever caused it, so it is offered last.
+  const missedCats = cats.filter(k => !s[k]).sort((a, b) => (a==="safety") - (b==="safety"));
+  const slipped = missedCats.length ? CATEGORY_TOPICS[missedCats[0]][0] : null;
   const lastLabel = SHIFT.index+1 >= SHIFT.len;
 
   panel.innerHTML = `
@@ -1472,6 +1483,7 @@ function renderScore(){
         ${rankHTML(c.xpBefore, SS.xp)}
         ${held.notes && held.notes.length ? `<ul class="db-notes">${held.notes.map(n=>`<li>${n}</li>`).join("")}</ul>` : ""}
         <button class="btn db-next" id="cont">${lastLabel ? (teaching ? "🎓 Finish lesson" : "🏁 Finish shift") : "▶ Next patient"}</button>
+        ${slipped ? `<button class="btn ghost" id="dbStudy">📚 Study what slipped: ${topicOf(slipped).name.toLowerCase()}</button>` : ""}
         <button class="btn ghost db-detail-toggle" id="dbDetails">Show the full breakdown</button>
       </section>
 
@@ -1503,6 +1515,8 @@ function renderScore(){
     };
   }
   $("cont").onclick = ()=>{ sfx("tap"); SHIFT.index++; removePatient(getScene()); nextPatient(); };
+  const ds = $("dbStudy");
+  if(ds) ds.onclick = ()=>{ sfx("tap"); openStudy({ topic: slipped }); };
   const pr = $("repPrint");
   if(pr) pr.onclick = ()=>{
     sfx("tap");
@@ -1624,8 +1638,7 @@ function showScoreDetail(c,silent){
   const fbs=$("fbs"); if(!fbs) return;
   fbs.innerHTML="";
   fbs.appendChild(fbCard(c, !!ENC.scores[c], scoreDetailAnswer, ()=>{
-    const link=CARD_LINKS[c];
-    toast("Would open Learn Mode: "+link.topic+(link.cardId?(" • "+link.cardId):""));
+    openStudy({ topic: CATEGORY_TOPICS[c][0] });
   }));
   if(!silent){ sfx("click"); fbs.scrollIntoView({behavior:"smooth",block:"nearest"}); }
 }
@@ -1675,7 +1688,7 @@ function renderSummary(){
     ${teaching?(SHIFT.missed&&SHIFT.missed.length
       /* It used to congratulate every lesson on having "learned the full shift
          flow", including one where every draw was walked away from. */
-      ? `<div class="lesson"><span class="lh">That's the whole flow, start to finish.</span>A few steps did not go to plan this time — they are listed below, and the next guided shift will slow down on exactly those. Nobody gets a draw right the first time they tie a tourniquet.</div>`
+      ? `<div class="lesson"><span class="lh">That's the whole flow, start to finish.</span>A few steps did not go to plan this time — they are listed below, and Study will ask you about exactly those first. Nobody gets a draw right the first time they tie a tourniquet.</div>`
       : `<div class="lesson"><span class="lh">You've learned the full shift flow!</span>You met each patient, prepared the tray, drew in order, labelled at the chair and sent the specimens off intact. When you're ready to do it with nobody talking you through it, try Play.</div>`)
       :`<p class="sub" style="text-align:center">Average rating ${avg}% across ${SHIFT.len} patient${SHIFT.len===1?"":"s"}.</p>`}
     <div class="tubechips">
@@ -1689,7 +1702,8 @@ function renderSummary(){
       <span class="sub">Shift TAT, clock-in to clock-out: ${shiftTAT}</span><br>
       <span class="sub">Avg per-draw TAT, bedside collection to dispatch: ${avgDrawTAT}</span></div>`}
     <div class="req"><b>Badges</b><br>${newBadges.length?newBadges.map(b=>`<span class="pill">${b}</span>`).join(""):`<span class="sub">None yet — they arrive as you finish shifts cleanly.</span>`}</div>
-    ${SHIFT.missed&&SHIFT.missed.length?`<div class="req"><b>📚 Queued for Learn Mode (${SHIFT.missed.length})</b><br><span class="sub">These are the steps you missed this shift, now lined up for review: ${SHIFT.missed.join(", ")}</span></div>`:""}
+    ${SHIFT.missed&&SHIFT.missed.length?`<div class="req"><b>📚 Worth studying</b><br><span class="sub">What slipped this shift: ${SHIFT.missed.join(", ")}.</span>
+      <button class="btn ghost" id="sumStudy">Study these now</button></div>`:""}
     ${daily ? "" : sameAgainHTML(lastMode)}
     <button class="btn ${daily ? "cta-pulse starborder" : "alt"}" id="again">🚪 Back to clock-in</button>
   `;
@@ -1699,6 +1713,8 @@ function renderSummary(){
      chips are re-armed from the save, not from a stale copy. */
   const same = $("sameAgain");
   if(same) same.onclick = ()=>{ sfx("win"); startShift(lastMode); };
+  const ss = $("sumStudy");
+  if(ss) ss.onclick = ()=>{ sfx("tap"); openStudy(); };
   $("again").onclick=()=>{ sfx("win"); go("idle"); };
   confetti(starSum >= (starList.length||1)*3 ? 120 : 70); sfx("win");
   setTimeout(()=>chime("rankup"), 220);

@@ -75,8 +75,12 @@ const SAMPLE_MIN = 0.0004;
  * This is the whole of phase 3. The hand moves BREAK_STRETCH; the tip moves
  * TIP_FOLLOW of it. The player can see and feel the difference, and that
  * difference is what "being pushed rather than sliding" means on a screen.
+ *
+ * It was 7.2 mm, and on the natural 22-degree carry that is another 18 mm of
+ * travel along the arm: a clean approach aimed at the mark went in well past
+ * it, or the learner stopped where they had aimed and nothing happened.
  */
-const BREAK_STRETCH = 0.0072;
+const BREAK_STRETCH = 0.0045;
 const TIP_FOLLOW = 0.30;
 /**
  * How far the tip lurches when the skin finally gives — CAPPED so that it

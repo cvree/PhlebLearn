@@ -6,7 +6,7 @@
 .tq-coach{display:flex;flex-direction:column;gap:9px}
 
 /* ---- what the arm is telling you ---- */
-.tq-obs{display:flex;flex-direction:column;gap:5px;background:#fbfaff;
+.tq-obs{display:flex;flex-direction:column;gap:5px;background:var(--tint-1);
   border:1.5px solid var(--line);border-radius:12px;padding:8px 10px}
 .tq-obsrow{display:flex;align-items:center;gap:8px;justify-content:space-between}
 .tq-obslab{font-size:10.5px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;
@@ -18,23 +18,23 @@
 /* vein fill: a real quantity, shown as one, and never as the only signal —
    the words beside it say the same thing */
 .tq-meter{display:inline-block;width:74px;height:7px;border-radius:999px;
-  background:#e6e2f2;border:1px solid var(--line);overflow:hidden;vertical-align:middle}
+  background:var(--tint-2);border:1px solid var(--line);overflow:hidden;vertical-align:middle}
 .tq-meterfill{display:block;height:100%;border-radius:999px;
   background:linear-gradient(90deg,#7f9bc4,#3f5f9f);transition:width .18s linear}
 
 .tq-clock{font-variant-numeric:tabular-nums}
-.tq-clock.warn{color:#b0762a}
+.tq-clock.warn{color:var(--warn-ink)}
 .tq-clock.over{color:var(--bad)}
 
 /* ---- live gesture narration ---- */
 /* Named while it happens, because knowing WHICH physical thing is going wrong
    mid-motion is the difference between practice and guessing. */
 .tq-gesture{font-size:12.5px;font-weight:700;line-height:1.45;color:var(--ink-soft);
-  background:#f4f7fb;border:1px solid var(--line);border-left:4px solid var(--blue);
+  background:var(--info-bg);border:1px solid var(--line);border-left:4px solid var(--blue);
   border-radius:10px;padding:7px 10px}
 .tq-gesture b{color:var(--ink)}
 .tq-gesture em{display:block;margin-top:3px;font-style:normal;font-weight:800;color:var(--bad)}
-.tq-gesture.ready{border-left-color:var(--mint);background:#f1faf5}
+.tq-gesture.ready{border-left-color:var(--mint);background:var(--good-bg)}
 
 .tq-next{margin:0;font-size:12px;font-weight:800;color:var(--plum)}
 
@@ -45,7 +45,7 @@
 .tq-field{display:flex;align-items:center;justify-content:space-between;gap:9px;margin:6px 0}
 .tq-field span{font-size:12px;font-weight:800;color:var(--ink-soft)}
 .tq-field select{font-family:inherit;font-size:12px;font-weight:700;color:var(--ink);
-  background:#fff;border:1.5px solid var(--line);border-radius:9px;padding:5px 8px;min-width:52%}
+  background:var(--surface);border:1.5px solid var(--line);border-radius:9px;padding:5px 8px;min-width:52%}
 .tq-adjust{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
 .tq-adjust span{font-size:11.5px;font-weight:800;color:var(--ink-soft);width:100%}
 
@@ -72,16 +72,16 @@
 
 .plp-coach{display:flex;flex-direction:column;gap:9px}
 
-.plp-touch{background:#fbfaff;border:1.5px solid var(--line);border-radius:12px;padding:9px 11px}
+.plp-touch{background:var(--tint-1);border:1.5px solid var(--line);border-radius:12px;padding:9px 11px}
 /* the sensation itself, given room — it is the whole content of the step */
 .plp-feel{font-size:13px;font-weight:800;line-height:1.5;color:var(--ink)}
 .plp-feel.hurt{color:var(--bad)}
-.plp-feel.occluding{color:#b0762a}
+.plp-feel.occluding{color:var(--warn-ink)}
 .plp-named{font-size:12px;font-weight:800;color:var(--plum);margin-top:4px;min-height:1em}
 
 .plp-pressrow{display:flex;align-items:center;gap:8px;margin-top:8px}
 .plp-presslab{font-size:10.5px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;color:var(--ink-soft)}
-.plp-press{position:relative;flex:1;height:8px;border-radius:999px;background:#e6e2f2;
+.plp-press{position:relative;flex:1;height:8px;border-radius:999px;background:var(--tint-2);
   border:1px solid var(--line);overflow:hidden}
 .plp-pressfill{display:block;height:100%;border-radius:999px;
   background:linear-gradient(90deg,#8fb4e8,#3f5f9f);transition:width .08s linear}
@@ -94,10 +94,10 @@
   color:var(--ink-soft);padding:0 5px}
 .plp-spots{display:flex;flex-direction:column;gap:5px;margin-bottom:8px}
 .plp-spots .stg-mini{text-align:left}
-.plp-tag{font-size:10px;font-weight:900;color:var(--mint-ink,#2f7d5b);margin-left:6px}
+.plp-tag{font-size:10px;font-weight:900;color:var(--mint-ink,var(--good-ink));margin-left:6px}
 .plp-commit{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:9px}
 .plp-commit>span{width:100%;font-size:11.5px;font-weight:800;color:var(--ink-soft)}
-.plp-commit .stg-mini.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+.plp-commit .stg-mini.on{background:var(--plum-fill);color:#fff;border-color:var(--plum)}
 
 @media (pointer:coarse){ .plp-spots .stg-mini{min-height:38px} }
 @media (prefers-contrast:more){
@@ -112,7 +112,7 @@
    cannot show — how much of the field, which way, and how long drying.  */
 
 .cln-coach{display:flex;flex-direction:column;gap:9px}
-.cln-field{display:flex;flex-direction:column;gap:6px;background:#fbfaff;
+.cln-field{display:flex;flex-direction:column;gap:6px;background:var(--tint-1);
   border:1.5px solid var(--line);border-radius:12px;padding:9px 11px}
 .cln-row{display:flex;align-items:center;gap:8px}
 .cln-lab{font-size:10.5px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;
@@ -120,9 +120,9 @@
 .cln-val{font-size:12.5px;font-weight:900;color:var(--ink);min-width:58px;
   font-variant-numeric:tabular-nums}
 .cln-val.bad{color:var(--bad)}
-.cln-val.good{color:#2f7d5b}
-.cln-val.wait{color:#b0762a}
-.cln-bar{position:relative;flex:1;height:8px;border-radius:999px;background:#e6e2f2;
+.cln-val.good{color:var(--good-ink)}
+.cln-val.wait{color:var(--warn-ink)}
+.cln-bar{position:relative;flex:1;height:8px;border-radius:999px;background:var(--tint-2);
   border:1px solid var(--line);overflow:hidden}
 .cln-fill{display:block;height:100%;border-radius:999px;
   background:linear-gradient(90deg,#8fb4e8,#3f5f9f);transition:width .12s linear}
@@ -151,7 +151,7 @@
    reports only the numbers the bench cannot show.                        */
 
 .asm-coach{display:flex;flex-direction:column;gap:9px}
-.asm-panel{display:flex;flex-direction:column;gap:6px;background:#fbfaff;
+.asm-panel{display:flex;flex-direction:column;gap:6px;background:var(--tint-1);
   border:1.5px solid var(--line);border-radius:12px;padding:9px 11px}
 .asm-row{display:flex;align-items:center;gap:8px}
 .asm-lab{font-size:10.5px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;
@@ -159,10 +159,10 @@
 .asm-val{font-size:12.5px;font-weight:900;color:var(--ink);min-width:56px;
   font-variant-numeric:tabular-nums}
 .asm-val.bad{color:var(--bad)}
-.asm-val.good{color:#2f7d5b}
-.asm-val.wait{color:#b0762a}
+.asm-val.good{color:var(--good-ink)}
+.asm-val.wait{color:var(--warn-ink)}
 
-.asm-bar{position:relative;flex:1;height:8px;border-radius:999px;background:#e6e2f2;
+.asm-bar{position:relative;flex:1;height:8px;border-radius:999px;background:var(--tint-2);
   border:1px solid var(--line);overflow:hidden}
 .asm-fill{display:block;height:100%;border-radius:999px;
   background:linear-gradient(90deg,#8fb4e8,#3f5f9f);transition:width .12s linear}
@@ -171,21 +171,21 @@
 
 /* the bevel's angle, shown as an angle — never as a word alone */
 .asm-dial{position:relative;width:22px;height:22px;border-radius:50%;
-  border:1.5px solid var(--line);background:#fff;flex:0 0 auto}
+  border:1.5px solid var(--line);background:var(--surface);flex:0 0 auto}
 .asm-needleline{position:absolute;left:50%;top:2px;width:2px;height:9px;margin-left:-1px;
-  background:var(--plum);transform-origin:50% 100%;transition:transform .12s linear}
+  background:var(--plum-fill);transform-origin:50% 100%;transition:transform .12s linear}
 
 .asm-controls fieldset{border:1.5px solid var(--line);border-radius:12px;padding:9px 11px;margin:0}
 .asm-controls legend{font-size:11px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;
   color:var(--ink-soft);padding:0 5px}
 .asm-actions{display:flex;flex-direction:column;gap:5px}
 .asm-actions .stg-mini{text-align:left}
-.asm-actions .stg-mini.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+.asm-actions .stg-mini.on{background:var(--plum-fill);color:#fff;border-color:var(--plum)}
 .asm-roll{display:flex;flex-wrap:wrap;align-items:center;gap:5px}
 .asm-roll>span{width:100%;font-size:11.5px;font-weight:800;color:var(--ink-soft)}
 .asm-roll .stg-mini{text-align:center}
 .asm-inline{display:flex}
-.asm-inline .btn.on{background:var(--plum);color:#fff;border-color:var(--plum)}
+.asm-inline .btn.on{background:var(--plum-fill);color:#fff;border-color:var(--plum)}
 
 @media (pointer:coarse){ .asm-actions .stg-mini{min-height:38px} }
 @media (prefers-contrast:more){
@@ -199,6 +199,6 @@
 /* Everything else reuses the assembly step's .asm-* rows and controls; the
    flash itself needs its own accent since it is the one moment worth
    celebrating rather than just reporting.                                 */
-.ins-flash{font-size:14px;font-weight:900;color:#b3352f;letter-spacing:.2px}
+.ins-flash{font-size:14px;font-weight:900;color:var(--bad-ink);letter-spacing:.2px}
 
 @media (prefers-contrast:more){ .ins-flash{text-decoration:underline} }

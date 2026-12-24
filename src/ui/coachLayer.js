@@ -15,8 +15,8 @@ export function fbCard(c, ok, scoreDetailAnswer, onReviewClick){
   d.innerHTML=`<b>${ok?'✓':'✗'} ${f.label}</b>${ansHTML}<br>
     <span class="why">Why it matters: ${f.why}</span><br>
     <span class="tip">💡 ${f.tip}</span><br>
-    <span class="why">Related study topic: ${link.topic}${link.cardId?` (card ${link.cardId})`:""}</span>
-    <button class="opt" style="margin-top:6px;border-style:dashed">📚 Review in Learn Mode</button>`;
+    <span class="why">Related study topic: ${link.topic}</span>
+    <button class="opt" style="margin-top:6px;border-style:dashed">📚 Practice questions on this</button>`;
   d.querySelector(".opt").onclick=onReviewClick;
   return d;
 }

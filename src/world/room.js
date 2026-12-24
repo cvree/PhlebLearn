@@ -50,7 +50,8 @@ export function refreshRoomShell(){
   const addWall=(side,obj)=>{ obj.userData.wallSide=side; obj.castShadow=false; obj.receiveShadow=false; roomWallParts[side].push(obj); return addRoom(obj); };
 
   // Floor: the starter office is intentionally small, plain, and boxy.
-  const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(spec.floor,{roughness:1}));
+  const planks=plankTexture(); planks.repeat.set(w/3.2,d/3.2);
+  const floor=new THREE.Mesh(new THREE.PlaneGeometry(w,d),mat(spec.floor,{roughness:0.62,map:planks}));
   floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; regTheme(floor,spec.floor); addRoom(floor);
 
   // Full walls on every side. Camera-facing foreground walls fade into a transparent
@@ -70,6 +71,15 @@ export function refreshRoomShell(){
     addWall(side,box(0.34,h,0.34,spec.trim,x,h/2,z));
   });
 
+  // Painted lower wall and rail, which gives the room a horizon at chair height.
+  const PH=1.5, dado=(side,pw,pd,x,z)=>{
+    addWall(side,box(pw,PH,pd,spec.panel,x,PH/2,z));
+    addWall(side,box(pw===0.36?0.44:pw,0.07,pd===0.36?0.44:pd,spec.trim,x,PH+0.03,z));
+  };
+  dado("back",w,0.36,0,backZ); dado("front",w,0.36,0,frontZ);
+  dado("left",0.36,d,leftX,0); dado("right",0.36,d,rightX,0);
+  buildWindow(addWall,backZ+0.17);
+
   // Office expansion purchases add subtle architectural polish without changing gameplay.
   if(spec.tier>=1){
     addRoom(box(w-1.1,0.16,0.08,0xffffff,0,2.35,backZ+0.18));
@@ -84,6 +94,41 @@ export function refreshRoomShell(){
     addRoom(box(w-3.0,0.08,0.08,0xfff7d8,0,5.15,backZ+0.22,{emissive:0xffd98a,emissiveIntensity:DARK?0.18:0.06}));
     addRoom(box(0.08,0.08,d-3.0,0xfff7d8,leftX+0.22,5.15,0,{emissive:0xffd98a,emissiveIntensity:DARK?0.18:0.06}));
   }
+}
+
+/* Boards with a little variation, drawn once. The floor's own colour tints it,
+   so dark mode and the bigger offices need nothing extra. */
+let _planks=null;
+function plankTexture(){
+  if(_planks) return _planks;
+  const c=document.createElement("canvas"); c.width=c.height=512;
+  const g=c.getContext("2d"), rows=8, rh=512/rows;
+  for(let r=0;r<rows;r++){
+    const cut=(r*197)%512;
+    for(let k=0;k<2;k++){
+      const v=236+((r*37+k*53)%5)*4;
+      g.fillStyle=`rgb(${v},${v-2},${v-6})`; g.fillRect(cut-512+k*512,r*rh,512,rh);
+    }
+    g.strokeStyle="rgba(120,85,50,.10)"; g.lineWidth=1;
+    for(let i=0;i<5;i++){ const y=r*rh+8+i*11+((r*7+i*5)%6); g.beginPath(); g.moveTo(0,y); g.bezierCurveTo(170,y+3,340,y-3,512,y); g.stroke(); }
+    g.fillStyle="rgba(95,65,35,.30)"; g.fillRect(0,r*rh,512,1.5); g.fillRect(cut,r*rh,1.5,rh);
+  }
+  _planks=new THREE.CanvasTexture(c);
+  _planks.wrapS=_planks.wrapT=THREE.RepeatWrapping; _planks.colorSpace=THREE.SRGBColorSpace; _planks.anisotropy=8;
+  return _planks;
+}
+
+/* The one window. Its place is reserved in wallOverlapAt(), so art cannot be
+   hung across it. */
+const WINDOW={w:2.3,h:1.9,y:3.05};
+function buildWindow(addWall,z){
+  const {w,h,y}=WINDOW, f=0.12;
+  const glass=box(w,h,0.03,0xbfe3f7,0,y,z,{emissive:0xbfe3f7,emissiveIntensity:DARK?0.02:0.55,roughness:0.3});
+  addWall("back",glass);
+  addWall("back",box(w,h*0.26,0.035,0xa8d3a0,0,y-h*0.37,z+0.005,{emissive:0xa8d3a0,emissiveIntensity:DARK?0:0.35}));
+  [[-w/2,0,f,h+f],[w/2,0,f,h+f],[0,0,f*0.6,h],[0,h/2,w+f,f],[0,-h/2,w+f,f],[0,h*0.12,w,f*0.6]]
+    .forEach(([x,dy,bw,bh])=>addWall("back",box(bw,bh,0.12,0xffffff,x,y+dy,z+0.05)));
+  addWall("back",box(w+0.5,0.08,0.3,0xffffff,0,y-h/2-0.08,z+0.12));
 }
 
 export function setMeshOpacity(mesh,opacity){
@@ -281,6 +326,7 @@ function wallWorldOf(id){ const p=wallPlaceOf(id), m=wallDims(id); return wallTo
 // does placing `id` at (wall,col,row) overlap another owned wall piece on the same wall?
 export function wallOverlapAt(id, wall, col, row){
   const m=wallDims(id), pos=wallToWorld(wall,col,row,m.w,m.h);
+  if(wall==="back" && Math.abs(pos.along) < (m.w+WINDOW.w)/2+0.1 && Math.abs(pos.y-WINDOW.y) < (m.h+WINDOW.h)/2+0.1) return true;
   return WALL_MOVABLE.some(other=>{
     if(other===id||!hasUpgrade(other)) return false;
     const op=wallPlaceOf(other); if(op[0]!==wall) return false;

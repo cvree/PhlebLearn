@@ -57,7 +57,7 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm run build
       - name: Smoke and readiness (against the production build)
-        run: npx playwright test tests/smoke.spec.js tests/readiness.e2e.spec.js --trace off
+        run: npx playwright test tests/smoke.spec.js tests/readiness.e2e.spec.js tests/study.e2e.spec.js --trace off
         env:
           CI: "1"
       - if: failure()

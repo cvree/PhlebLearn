@@ -77,6 +77,17 @@ Identification, tube selection and order of draw are not questions you answer
 before the draw; they are things you do inside it, at the patient and at the
 cart. Nothing asks you twice.
 
+## The written half: Study
+
+The draw teaches the hands. **Study**, on the clock-in screen, teaches what
+an exam asks about: 99 questions across ten topics, each with the reason
+behind the answer. Questions you miss come back soon and questions you know
+come back later. There is also an order of draw drill against the clock, a
+tube guide, and a timed 30-question practice exam.
+
+The two halves talk to each other. When a draw goes badly at the tourniquet
+or the labels, the questions on that topic move to the front of your next set.
+
 ## Two ways to work
 
 | Mode | What it tells you |
@@ -166,7 +177,7 @@ npm run dev        # http://localhost:5173/
 npm run build      # → dist/
 npm run preview    # serves the production build
 
-npm test           # 850+ unit tests, no browser needed
+npm test           # 870+ unit tests, no browser needed
 npm run test:e2e   # Playwright, against the production build
 npm run verify     # all three, in order — run before merging
 ```
