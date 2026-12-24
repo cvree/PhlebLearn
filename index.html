@@ -10,19 +10,35 @@
      /PhlebLearn/, and a data URI is the one icon reference that cannot be
      broken by a base-path mistake. See docs/DEPLOYMENT.md. -->
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2032%2032%22%3E%3Cpath%20d%3D%22M16%202.5c0%200-9.6%2011.9-9.6%2018A9.6%209.6%200%200%200%2025.6%2020.5c0-6.1-9.6-18-9.6-18z%22%20fill%3D%22%23e0526d%22%2F%3E%3Cpath%20d%3D%22M11.6%2019.6a4.4%204.4%200%200%200%204.4%204.4%22%20fill%3D%22none%22%20stroke%3D%22%23ffe3ea%22%20stroke-width%3D%222.2%22%20stroke-linecap%3D%22round%22%2F%3E%3C%2Fsvg%3E">
+<!-- Installable: the manifest, real PNG icons for home screens (iOS will not
+     use an SVG or data-URI icon), and the Apple meta that makes an installed
+     iPad copy open full-screen. Vite prefixes these public-dir paths with the
+     /PhlebLearn/ base at build time; tests/smoke.spec.js asserts they resolve. -->
+<link rel="manifest" href="/PhlebLearn/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/PhlebLearn/assets/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tiny Vials">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Tiny Vials">
 <meta property="og:title" content="Tiny Vials — a cozy phlebotomy practice game">
 <meta property="og:description" content="Run a small draw room: greet the patient, find a vein by feel, build the needle, take the blood, and get the specimens to the lab intact.">
 <meta property="og:url" content="https://cvree.github.io/PhlebLearn/">
-<meta name="twitter:card" content="summary">
+<meta property="og:image" content="https://cvree.github.io/PhlebLearn/assets/social-card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The Tiny Vials draw room: a supply cart, a patient's arm and the clock-in panel.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://cvree.github.io/PhlebLearn/assets/social-card.png">
 <meta name="twitter:title" content="Tiny Vials — a cozy phlebotomy practice game">
 <meta name="twitter:description" content="Seventeen real interactions, measured in real units. A practice tool, not a slideshow with buttons.">
-  <script type="module" crossorigin src="/PhlebLearn/assets/build/index-Dm5jcVa2.js"></script>
-  <link rel="modulepreload" crossorigin href="/PhlebLearn/assets/build/three-yHN7xn1O.js">
-  <link rel="stylesheet" crossorigin href="/PhlebLearn/assets/build/index-WDjlYUSp.css">
+  <script type="module" crossorigin src="/PhlebLearn/assets/build/index-BVoS6rn9.js"></script>
+  <link rel="modulepreload" crossorigin href="/PhlebLearn/assets/build/three-DL1GCKva.js">
+  <link rel="stylesheet" crossorigin href="/PhlebLearn/assets/build/index-Ca1PjIeh.css">
 </head>
 <body>
+<noscript><div class="noscript">Tiny Vials needs JavaScript turned on to run. Turn it on for this site and reload the page.</div></noscript>
 <div id="app">
   <div class="topbar">
     <div class="badgechip titlechip"><span class="shiny-text">🩸 Tiny Vials</span></div>
@@ -64,10 +80,24 @@
       <div class="setrow"><span>🎵 Lobby music</span><button id="setMusic">On</button></div>
       <div class="setrow"><span>🔊 Music volume</span><input type="range" id="setMusicVol" min="0" max="100" value="55" style="flex:1;max-width:140px;accent-color:#ff9cc0"></div>
       <details class="challenges" id="setChallenges"></details>
+      <div class="setgroup">Your progress</div>
+      <p class="progress-note">Saved in this browser only. On a shared or school computer, save a backup before you leave and load it next time — or to carry on from another device.</p>
+      <div class="progress-row">
+        <button class="btn ghost" id="exportSave">💾 Save backup</button>
+        <button class="btn ghost" id="importSave">📂 Load backup</button>
+        <button class="btn danger" id="resetSave">Start over</button>
+      </div>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
       <button class="btn ghost" id="openHelpSettings">❔ How this works</button>
       <button class="btn ghost" id="openShopSettings">🏠 Office upgrades</button>
+      <button class="btn ghost" id="installBtn" hidden>📲 Install as an app</button>
       <button class="btn closebtn" id="setClose">Done</button>
-      <div class="credits">Tiny Vials · a Tiny Clinic game</div>
+      <div class="about">
+        Tiny Vials <span id="buildTag"></span> · plays offline after your first visit<br>
+        No accounts, no tracking — your progress never leaves this device.<br>
+        On iPad or iPhone: Share → <b>Add to Home Screen</b> to install.<br>
+        <a id="reportLink" href="https://github.com/cvree/PhlebLearn/issues/new" target="_blank" rel="noopener">Report a problem or send feedback</a>
+      </div>
     </div>
   </div>
 
@@ -75,6 +105,10 @@
     <div class="shop-card">
       <div id="shopContent"></div>
     </div>
+  </div>
+
+  <div class="study-overlay" id="studyOverlay">
+    <div class="study-card" id="studyCard"><div id="studyContent"></div></div>
   </div>
 
   <div class="help-overlay" id="helpOverlay">
@@ -96,29 +130,26 @@
     <div>
       <h1>🩸 Tiny Vials</h1>
       <p style="margin:2px 0 10px;color:var(--plum);font-weight:800">a cozy phlebotomy practice game</p>
-      <p id="loadingMsg">Loading the cozy lab… (needs an internet connection the first time to load 3D libraries)</p>
+      <p id="loadingMsg">Setting up the draw room…</p>
     </div>
   </div>
 </div>
 
 <script>
-window.tinyVialsLoadNote=function(msg,isError){
-  var el=document.getElementById("loadingMsg");
-  if(el) el.innerHTML=(isError?'<span class="err">':'')+msg+(isError?'</span>':'');
-};
-window.tinyVialsLibError=function(name){ window.tinyVialsLoadNote(name+' failed to load. The 3D room may need an internet connection the first time.',true); };
-setTimeout(function(){ if(!window.__tinyVialsBooted && !window.THREE){ window.tinyVialsLoadNote('Still waiting for the 3D library. If this stays here, check your internet/CDN blockers or run the HTML through a local server (module scripts need http/https, not file://).',true); } },7000);
+/* The only thing that can be on screen if the module never runs: a browser
+   too old for ES modules, a file:// open, or a download that stalled. The
+   game does not depend on any third-party script to start — GSAP and Lenis
+   are fetched after boot as decoration (src/ui/dynamicEffects.js). */
+setTimeout(function(){
+  if(window.__tinyVialsBooted) return;
+  var el=document.getElementById("loadingMsg"); if(!el) return;
+  el.innerHTML = location.protocol==="file:"
+    ? '<span class="err">This page has to be served over http(s), not opened as a file. Run <b>npm run preview</b> or use the online version.</span>'
+    : 'Still loading — a slow connection takes a moment the first time. If nothing changes, <a href="" onclick="location.reload();return false">reload the page</a>.';
+},12000);
 </script>
-<!-- Dynamic UI layer (progressive enhancement — the game runs without these if a CDN is blocked) -->
-<!-- `defer`, not blocking. These three are decoration — the game runs without
-     any of them (see ui/dynamicEffects.js) — but as plain synchronous scripts
-     they held up HTML parsing, so the loading screen could not paint until
-     three CDN round-trips had finished or failed. Deferred scripts still
-     execute in document order and still run before the deferred module below,
-     so GSAP/Lenis/Vanta are present by the time main.js reads them; they just
-     no longer stand between the player and the first frame. -->
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js" onerror="window.tinyVialsLibError&&window.tinyVialsLibError('GSAP motion')"></script>
-<script defer src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js" onerror="window.tinyVialsLibError&&window.tinyVialsLibError('Lenis smooth-scroll')"></script>
-<script defer src="https://cdnjs.cloudflare.com/ajax/libs/vanta/0.5.24/vanta.fog.min.js" onerror="window.tinyVialsLibError&&window.tinyVialsLibError('Vanta backdrop')"></script>
+<script nomodule>
+document.getElementById("loadingMsg").innerHTML='<span class="err">This browser is too old to run Tiny Vials. Please open it in a current Chrome, Edge, Firefox or Safari.</span>';
+</script>
 </body>
 </html>
