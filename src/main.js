@@ -234,6 +234,7 @@ function togglePanel(){
 }
 
 let clock;
+let pausedAt = "";
 let shadowTick = 2;   // so the first frame draws one: a lit floor with no shadow map draws nothing
 function animate(){
   requestAnimationFrame(animate);
@@ -247,6 +248,12 @@ function animate(){
   // Advancing re-renders the panel and may tear the current scene down, so it
   // happens before anything below reads the active runtime.
   if(tickAutoAdvance()) return;
+
+  // Study covers the room, so there is nothing to draw behind it: one frame when
+  // it opens or the window changes size, then the battery is left alone.
+  const size=studyOpen() ? innerWidth+"x"+innerHeight : "";
+  if(size && size===pausedAt) return;
+  pausedAt=size;
 
   // While the learner is working a close-up — the supply cart, or the
   // patient's arm — the canvas shows that instead of the room. Same renderer,

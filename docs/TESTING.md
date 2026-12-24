@@ -811,6 +811,16 @@ until the skin has given, as a hand does.
 choose the vessel next to the one aimed at when run on a software renderer.
 Identical on `c86bc6e`, run alone in its own worktree. Not explained yet.
 
+### Six more that fail on a software renderer (open)
+
+Five fail identically on `c86bc6e`: `butterfly` "report names the device",
+`inversion` "finishing a section pays out", `postdraw` "bending the patient's
+arm up" and "the dressing is dragged onto the site", and `staging` "the coach
+panel can be collapsed". The sixth, `inversion` "swinging it fast", measures
+degrees per second between two synthesised pointer events, so it sits either
+side of its 620 threshold depending on how loaded the machine is. It passes
+about half the time.
+
 ### The measurement, taken properly
 
 The fun pass needed to know which of its failures were its own, so it took the

@@ -299,7 +299,9 @@ export function openingLine(patient){
     case "tired": return "Slumped a little, coat still on, phone face-down on their knee.";
     case "wry": return "Sleeve up before you reach the chair. They have done this before.";
     case "gentle": return "Settled, hands folded, waiting patiently for you to be ready.";
-    case "easy": return "Looks up and smiles as you come in.";
+    case "easy": return ["Grumpy", "Impatient", "Anxious", "Nervous"].includes(p.mood)
+      ? "Looks up as you come in, and does not smile."
+      : "Looks up and smiles as you come in.";
     default: return "Sitting in the chair with a sleeve half rolled, waiting.";
   }
 }

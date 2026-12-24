@@ -146,7 +146,7 @@ export function buildPatientBody(o){
      The width belongs to the SHOULDERS, not to a fatter torso — widening the
      capsule instead just produces a bigger blob, which is the other way this
      can go wrong. */
-  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.118*build, 0.190, 14, 40), shirtMat);
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.118*build, 0.190, 10, 28), shirtMat);
   torso.scale.set(1, 1, 0.80);
   torso.position.y = -0.010;
   spine.add(torso);
@@ -155,17 +155,17 @@ export function buildPatientBody(o){
   // jaw and the shoulder. At 0.074 the near shoulder sat at chin height and
   // read as a ball resting against the patient's face.
   const SHOULDER_Y = 0.046;
-  const shoulderNear = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 32, 24), shirtMat);
+  const shoulderNear = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 24, 16), shirtMat);
   shoulderNear.scale.set(1, 0.84, 1);
   shoulderNear.position.set(-0.042, SHOULDER_Y, 0.118);
   spine.add(shoulderNear);
-  const shoulderFar = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 32, 24), shirtMat);
+  const shoulderFar = new THREE.Mesh(new THREE.SphereGeometry(0.056*build, 24, 16), shirtMat);
   shoulderFar.scale.set(1, 0.84, 1);
   shoulderFar.position.set(-0.042, SHOULDER_Y, -0.102);
   spine.add(shoulderFar);
   // the slope from neck to shoulder, which is what stops two spheres on a
   // capsule reading as a snowman
-  const yoke = new THREE.Mesh(new THREE.CapsuleGeometry(0.056*build, 0.220, 14, 32), shirtMat);
+  const yoke = new THREE.Mesh(new THREE.CapsuleGeometry(0.056*build, 0.220, 8, 20), shirtMat);
   yoke.rotation.x = Math.PI/2;
   yoke.scale.set(1, 1, 0.78);
   yoke.position.set(-0.034, SHOULDER_Y + 0.008, 0.008);
@@ -176,7 +176,7 @@ export function buildPatientBody(o){
      sleeves still meet their own shoulders. */
   const sleeve = (parent, from, to, r)=>{
     const d = to.clone().sub(from);
-    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 12, 32), shirtMat);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(r, d.length(), 8, 22), shirtMat);
     m.position.copy(from).addScaledVector(d, 0.5);
     m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize());
     parent.add(m);
@@ -218,11 +218,11 @@ export function buildPatientBody(o){
   head.rotation.set(0, 0.62, -0.30);
   neckBase.add(head);
 
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.076, 44, 32), skinMat);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.076, 32, 24), skinMat);
   skull.scale.set(0.94, 1.06, 0.92);
   head.add(skull);
 
-  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.057, 32, 24), skinMat);
+  const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.057, 22, 16), skinMat);
   jaw.scale.set(0.86, 0.74, 0.88);
   jaw.position.set(-0.014, -0.034, 0);
   head.add(jaw);
@@ -245,7 +245,7 @@ export function buildPatientBody(o){
   const hairPhi = Math.acos(
     Math.max(-1, Math.min(1, (HAIRLINE_Y - HAIR_Y) / (HAIR_R*HAIR_SY)))
   );
-  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.081, 40, 24, 0, Math.PI*2, 0, hairPhi), hairMat);
+  const hair = new THREE.Mesh(new THREE.SphereGeometry(0.081, 28, 18, 0, Math.PI*2, 0, hairPhi), hairMat);
   hair.scale.set(1.03, HAIR_SY, 1.05);
   hair.position.set(0.006, HAIR_Y, 0);
   head.add(hair);
@@ -256,7 +256,7 @@ export function buildPatientBody(o){
      0.92 — so it stood proud of the head on both sides past the ears and the
      whole thing read as a swim cap rather than hair. It sits just inside the
      skull now, and further back, so the sides of the face are skin. */
-  const nape = new THREE.Mesh(new THREE.SphereGeometry(0.072, 32, 24), hairMat);
+  const nape = new THREE.Mesh(new THREE.SphereGeometry(0.072, 22, 16), hairMat);
   nape.scale.set(0.88, 1.00, 0.94);
   nape.position.set(0.034, -0.006, 0);
   head.add(nape);

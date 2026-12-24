@@ -3,7 +3,7 @@ import * as THREE from "three";
 export let hemiLight, ambLight, dirLight, fillLight;
 
 const LIGHT = { hemi:1.15, amb:0.22, dir:2.2 };
-const NIGHT = { hemi:0.52, amb:0.18, dir:0.8 };
+const NIGHT = { hemi:1.0, amb:0.40, dir:1.0 };
 /** The lamp pooled over the chair, in candela: without it and with the lamp upgrade. */
 export const FILL = { base:9, lamp:16 };
 

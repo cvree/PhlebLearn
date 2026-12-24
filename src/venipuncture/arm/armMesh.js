@@ -25,8 +25,8 @@ import {
 /** The arm axis sits this high above the armrest surface (y=0). */
 export const ARM_Y = 0.052;
 
-const SEG_ALONG = 140;     // rings along the limb
-const SEG_ROUND = 56;      // vertices per ring
+const SEG_ALONG = 112;     // rings along the limb
+const SEG_ROUND = 40;      // vertices per ring
 
 /* ---------- surface --------------------------------------------------------- */
 
@@ -167,7 +167,7 @@ function restOpacity(vessel){ return Math.max(0.18, 0.72 - vessel.depth*72); }
 
 function buildVesselMesh(vessel, build, skinHex){
   const curve = vesselCurve(vessel, build);
-  const geo = new THREE.TubeGeometry(curve, 72, vessel.calibre, 18, false);
+  const geo = new THREE.TubeGeometry(curve, 64, vessel.calibre, 12, false);
   /* Only veins show. An artery, a tendon and a nerve are real geometry under
      the skin and are found the way they are in life, by feel. */
   const isVein = vessel.kind === VESSEL_KIND.VEIN;
@@ -237,19 +237,19 @@ export function buildArm(o){
   handMat.userData.perInstance = true;
   const hand = new THREE.Group();
   hand.name = "hand";
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(radiusAt(HAND_X, build)*1.16, 36, 26), handMat);
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(radiusAt(HAND_X, build)*1.16, 24, 18), handMat);
   palm.scale.set(1.15, 0.72, 1.02);
   palm.position.set(HAND_X - 0.012, ARM_Y - 0.004, 0);
   hand.add(palm);
   for(let i=0;i<4;i++){
     const fr = 0.0088 - i*0.0006;
     const fl = 0.058 - Math.abs(i-1.2)*0.006;
-    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 8, 20), handMat);
+    const finger = new THREE.Mesh(new THREE.CapsuleGeometry(fr, fl, 5, 12), handMat);
     finger.rotation.z = Math.PI/2;
     finger.position.set(HAND_X - 0.052 - fl/2, ARM_Y - 0.006, (i-1.5)*0.0175);
     hand.add(finger);
   }
-  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0102, 0.036, 8, 20), handMat);
+  const thumb = new THREE.Mesh(new THREE.CapsuleGeometry(0.0102, 0.036, 5, 12), handMat);
   thumb.rotation.set(0, 0, Math.PI/2 - 0.5);
   thumb.position.set(HAND_X - 0.026, ARM_Y - 0.008, -0.030);
   hand.add(thumb);
@@ -372,11 +372,11 @@ export function buildArm(o){
      second to read as a pulse: 30 is indistinguishable and halves the cost. */
   const PULSE_HZ = 1/30;
 
-  /** Pulses the artery. The tendon and the nerve stay still, on purpose. */
+  /** Pulses the artery, when something has made it visible; it is felt, not seen. */
   function tick(dt){
     const d = dt || 0;
     clock += d;
-    if(arteryMesh){
+    if(arteryMesh && arteryMesh.visible){
       pulseAccum += d;
       if(pulseAccum >= PULSE_HZ){
         pulseAccum = 0;

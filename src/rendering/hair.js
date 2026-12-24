@@ -24,14 +24,14 @@ export function buildHair(group, a, R, make){
     return m;
   };
   const ball = (r, color, x, y, z, sx, sy, sz)=>{
-    const m = add(new THREE.SphereGeometry(r*R, 28, 20), color, x, y, z);
+    const m = add(new THREE.SphereGeometry(r*R, 24, 16), color, x, y, z);
     m.scale.set(sx || 1, sy || 1, sz || 1);
     return m;
   };
   /* A shell over the skull, open at the bottom and tipped back: high on the
      forehead, low on the nape, which is where hair actually stops. */
   const shell = (r, color, open, tip)=>{
-    const m = add(new THREE.SphereGeometry(r*R, 40, 22, 0, Math.PI*2, 0, open), color, 0, 0.02, -0.02);
+    const m = add(new THREE.SphereGeometry(r*R, 32, 18, 0, Math.PI*2, 0, open), color, 0, 0.02, -0.02);
     m.scale.set(1, 1.08, 1);
     m.rotation.x = -tip;
     return m;
